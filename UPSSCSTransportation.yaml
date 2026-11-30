@@ -19,7 +19,15 @@ info:
     </a> 
 servers:
   - url: https://onlinetools.ups.com/api/transaction-visibility-dashboard/{version}
-    description: This is the Symphony server URL for partner publisher API.
+    description: Not Available. Coming Soon
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released
+        default: v2
+        enum:
+          - v2
+  - url: https://wwwcie.ups.com/api/transaction-visibility-dashboard/{version}
+    description: Customer Integration Environment
     variables:
       version:
         description: Denotes which version of the API to be called as new features are released
