@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: UPS Partner's Transportation Data Ingestion API v2
-  version: '1.0'
+  version: '2.0'
   description: |
     This API is used to manage a partner's (UPS SCS customers) point to point shipment data with the UPS Symphony system.
     This data is processed and made visible on Symphony for near real time tracking visibility.
