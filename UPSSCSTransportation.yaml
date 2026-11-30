@@ -1,1317 +1,1557 @@
 openapi: 3.1.0
 info:
-    title: "UPS Partner Transportation Data Ingestion API"
-    description: |
-        ## Purpose
-        The Transportation API is used to ingest UPS SCS customer shipments data into Symphony. This data is processed and made visible on Symphony for tracking.            
-        API to post transportation order data for point to point shipments to allow for a near real time visibility. API supports only standalone transactions and does not support data aggregations or orchestration with different source systems. 
-        <p>Explore API documentation and sample applications through GitHub.</p>
+  title: UPS Partner's Transportation Data Ingestion API v2
+  version: '1.0'
+  description: |
+    This API is used to manage a partner's (UPS SCS customers) point to point shipment data with the UPS Symphony system.
+    This data is processed and made visible on Symphony for near real time tracking visibility.
+    
+    The API supports standalone transactions and does not support data aggregations or orchestration with different source systems.
+    
+    **Key Business Values**
+      - Provides Vendor a generic way to publish data to Symphony 
+      - Create a common interface for all healthcare subsidiaries to add data in SC360
+      
+    <p>Explore API documentation and sample applications through GitHub.</p>
   
-          <a href="https://github.com/UPS-API" target="_blank" rel="noopener noreferrer">
-            <img src="https://www.ups.com/assets/resources/webcontent/images/gitHubButton.svg" alt="Open in GitHub" style="width: 128px; height: 32px;">
-          </a>        
-    version: "1.0"  
-tags:
-    - name: "UPS SCS Transportation"
-      description: "Partner Publisher API"
+    <a href="https://github.com/UPS-API" target="_blank" rel="noopener noreferrer">
+    <img src="https://www.ups.com/assets/resources/webcontent/images/gitHubButton.svg" alt="Open in GitHub" style="width: 128px; height: 32px;">
+    </a> 
 servers:
-  - url: Not available
+  - url: https://onlinetools.ups.com/api/transaction-visibility-dashboard/{version}
+    description: Not Available. Coming Soon
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released
+        default: v2
+        enum:
+          - v2
+  - url: https://wwwcie.ups.com/api/transaction-visibility-dashboard/{version}
     description: Customer Integration Environment
-  - url: https:onlinetools.ups.com/api/transaction-visibility-dashboard/v1
-    description: Production
-
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released
+        default: v2
+        enum:
+          - v2
+tags:
+  - name: Partner Publisher
+    description: Partner Publisher API
 paths:
-  "/Ingest":
+  /shipment-data:
     post:
-      summary: Ingest partner shipments data in bulk  
-      description: "This API is used to ingest the partner's shipments data into Symphony."   
-      operationId: SC360_PublisherAPI_Ingest
-      tags:
-        - UPS SCS Transportation
+      summary: Ingest partner's shipments data in bulk
+      description: This endpoint is used to ingest the partner's shipments data into Symphony.
+      operationId: sC360PublisherApiIngestV2
       security:
         - OAuth2ClientCredentialsWithAssertion: []
-      x-slo:
-        availability: "99%"
-        response_time:
-          - percentile: 99
-            value: "900 ms"
-          - percentile: 95
-            value: "750 ms"       
+      tags: 
+        - Partner Publisher
+      parameters:
+        - name: transId
+          in: header
+          required: true
+          description: Unique transaction identifier for the request
+          example: 550e8400-e29b-41d4-a716-446655440000
+          schema:
+            type: string
+            minLength: 1
+        - name: transactionSrc
+          in: header
+          required: true
+          description: Identifies the client/source application
+          example: TMS-CLIENT
+          schema:
+            type: string
+            minLength: 1
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              "$ref": "#/components/schemas/SC360InterfaceSC360IngestRequest"    
-            examples:
-              sampleTransportationOrderRequest:
-                value:
-                    request:
-                      docFlow: 'Inbound'
-                      docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
-                      docType: Order
-                      docVer: 1.0.0.0
-                      orderDetails:
-                      - customerAccountNumber: DEMO
-                        orderNumber: LD123437
-                        customerPONumber: PO44859478
-                        orderPlacedDate: '2023-07-09T11:07:38.446'
-                        shipmentDetails:
-                        - activityInformation:
-                            gmtDateTime: '2019-08-24T14:15:22Z'
-                            gmtOffset: "-04:00"
-                            activityID: Delivered
-                            activityLocation:
-                              city: Houston
-                              country: US
-                              latitude: "+29.749907"
-                              longitude: "-95.358421"
-                              postalCode: '75847'
-                              stateProvince: TX
-                            deliveryInformation:
-                              actualDeliveryDateTime: '2023-08-03 10:13:00.000'
-                              actualDeliveryDateTimegmtOffset: "-04:00"
-                              podSignedBy: John
-                              podSignedOn: '2023-08-03 10:13:00.000'
-                            description: delivered
-                            localDateTime: '2019-08-24T14:15:22Z'
-                            sensorEvent: true
-                            type: activity
-                          actualPickupDateTime: '2019-08-24T14:15:22Z'
-                          billingInformation:
-                            billingTermCode: consignee
-                            billingTermDescription: to be paid by consignee
-                          carrier:
-                            carrierCode: convergence
-                            carrierName: Sample                              
-                          earliestDeliveryDateTime: '2019-08-24T14:15:22Z'
-                          internationalShipment:
-                            harmonizedCommodityCode: 
-                            shipmentExportCountryCode: 
-                            specialInstructions: 
-                          latestDeliveryDateTime: '2019-08-24T14:15:22Z'
-                          leadShipmentNumber: SN4765746545
-                          partyDetails:                              
-                          - city: CLEVELAND                               
-                            countryCode: US                               
-                            stateCode: 'GA'
-                            type: Shipper
-                          - city: Atlanta
-                            countryCode: US                                
-                            stateCode: 'GA'
-                            type: Consignee
-                          rescheduledDeliveryDateTime: '2019-08-24T14:15:22Z'
-                          scheduledDeliveryDateTime: '2019-08-24T14:15:22Z'
-                          scheduledPickupDateTime: '2019-08-24T14:15:22Z'
-                          sensorData:
-                            gps:
-                              city: Houston
-                              country: US
-                              latitude: "+29.749907"
-                              longitude: "-95.358421"
-                              gmtDateTime: '2019-08-24T14:15:22Z'
-                              gmtOffset: "-04:00"
-                              localDateTime:
-                            humidityLevel:
-                              gmtDateTime: '2019-08-24T14:15:22Z'
-                              gmtOffset: "-04:00"
-                              humidity: '40'
-                              humidityUOM: g/m3
-                              localDateTime:
-                            lightStrength:
-                              gmtDateTime: '2019-08-24T14:15:22Z'
-                              gmtOffset: "-04:00"
-                              light: '100'
-                              lightUOM: lux
-                              localDateTime:
-                            shockForce:
-                              gmtDateTime: '2019-08-24T14:15:22Z'
-                              gmtOffset: "-04:00"
-                              localDateTime:
-                              shock: '10'
-                              shockUOM: g
-                            temperature:
-                              gmtDateTime: '2019-08-24T14:15:22Z'
-                              gmtOffset: "-04:00"
-                              localDateTime:
-                              temperatureInfo: '10'
-                              temperatureUOM: C
-                          service:
-                            carrierServiceCode: Standard
-                            carrierServiceDescription: Standard
-                            handlingCode: 
-                            handlingDescription: 
-                            saturdayDeliveryFlag: Y
-                            serviceCode: Ground
-                            serviceDescription: Ground
-                          shipUnits:
-                          - dimensionWeight: '100'
-                            dimensionWeightUOM: kg
-                            height: '2.0'
-                            heightUOM: m
-                            itemDesciption: medical equipment
-                            length: '5.0'
-                            lengthUOM: m
-                            weight: '50'
-                            weightUOM: kg
-                            width: '5.0'
-                            widthUOM: m
-                            shipmentQuantity: 100
-                            volume: '50.0'
-                            volumeUOM: dm3
-                          shipmentDescription: Vaccination
-                          shipmentNumber: SN1658566
-                          shipmentReferences:
-                          - referenceType: Order
-                            referenceValue: SO67890
-                          specialInformation:
-                            hazmatCategoryCode: Explosives
-                            hazmatCategoryDescription: Explosives
-                            hazmatFlag: 'Y'
-                          temperatureCondition: cold
-                          shipmentPlacedDate: '2019-08-24T14:15:22Z'
-                          carrierShipmentNumber:
-                          - 1Z7Y47110445061158
-                          - 1Z0445067Y47111148
-                          shipmentUniqueKey: DEMO_SN1658566_20230709
-                          shipmentBookedDate: '2019-08-24T14:15:22Z'                            
-                          exceptionInformation:
-                            exceptionType: Damaged
-                            reasonCode: Damaged due to weather
-                            reasonDescription: Damaged due to weather
-                            resolutionCode: Damaged
-                            resolutionDescription: 
-                            statusCode: 
-                            statusDescription: Damaged delivery
-                            exceptionCreatedDate: '2019-08-24T14:15:22Z'
-                            exceptionCreatedDateGmt: '2019-08-24T14:15:22Z'
-                            exceptionCreatedDateGmtOffset: "-04:00"
-                      originalDocId: 2767bc53-060c-46d7-bc66-739a09216b35
-                      sourceSystem: PartnerA
-                    apiVersion: v1.0     
-           
-          
+              $ref: '#/components/schemas/Sc360IngestRequestV2'
+            example:
+              integrationDocId: integ-12345
+              docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
+              docType: Order
+              docDateTime: '2023-07-09T11:07:38.446Z'
+              docFlow: Inbound              
+              docVer: 2.0.0.0
+              sourceSystem: bomi
+              orderDetails:
+                - customerAccountNumber: DEMO
+                  orderNumber: LD123437
+                  shipmentDetails:
+                    - shipmentNumber: SN1658566
+                      shipmentUniqueKey: DEMO_SN1658566_20230709
+                      shipmentPlacedDate: '2019-08-24T14:15:22Z'
+      responses:
+        '202':
+          description: Success
+          headers:
+            BkndTransId:
+              $ref: '#/components/headers/BkndTransId'
+            transId: 
+              $ref: '#/components/headers/transId'
+            transactionSrc:
+              $ref: '#/components/headers/transactionSrc'
+            Content-Type:
+              $ref: '#/components/headers/Content-Type'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sc360IngestResponseV2'
+              example:
+                - integrationDocId: integ-12345
+                  orderNumber: LD123437
+                  shipmentNumber: SN1658566
+                  shipmentUniquekey: DEMO_SN1658566_20230709
+                  docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
+                  docType: Order
+                  messageIds:
+                    SN1658566:
+                      "0": 27628ba3-6996-4c01-a0f5-0d4c6ac2d337
+        '400':
+          description: Bad Request
+          headers:
+            BkndTransId:
+              $ref: '#/components/headers/BkndTransId'
+            transId: 
+              $ref: '#/components/headers/transId'
+            transactionSrc:
+              $ref: '#/components/headers/transactionSrc'
+            Content-Type:
+              $ref: '#/components/headers/Content-Type'
+            APIErrorCode:
+              $ref: '#/components/headers/APIErrorCode'
+            APIErrorMsg:
+              $ref: '#/components/headers/APIErrorMsg'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SC360ErrorResponseV1'
+              example:
+                errors:
+                  - code: 
+                    description: The API request is invalid or improperly formed. Please check the syntax and try again
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /document:
+    post:
+      summary: Ingest a shipment document
+      description: This endpoint is used to ingest a shipment-related document (such as a proof-of-delivery) into Symphony.
+      operationId: sC360PublisherApiDocumentIngestV2
+      x-symphony-backend-url: https://{DOMAIN_BASE_URL}/gateway/DocumentStoreIngestAPI/ImageIngest/UploadImage
+      security:
+        - OAuth2ClientCredentialsWithAssertion: []
+      tags:
+        - Partner Publisher
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SC360DocumentIngestRequestV2'            
+            encoding:
+              Attachment:
+                contentType: application/octet-stream
+            example:
+              AttachmentMetaData.docID: E5DED830-A6F3-454A-93A6-15A63ABF454A
+              AttachmentMetaData.docType: Temperature
+              AttachmentMetaData.fileName: POD_841113.pdf
+              AttachmentMetaData.uniqueFileName: POD_841113_E5DED830.pdf
+              AttachmentMetaData.displayType: Temperature
+              AttachmentMetaData.shipmentID: "841113"
+              AttachmentMetaData.sourceSystem: "1027"
+              AttachmentMetaData.appName: "50"
+              AttachmentMetaData.loadId: LD123437
+              AttachmentMetaData.comments: Proof of delivery captured at final stop.
+              AttachmentMetaData.shipmentUniqueKey: TESTSANJU001
+              AttachmentMetaData.customerAccountNumber: CHR9154
+              Attachment: TBD
+      responses:
+        '202':
+          description: Success
+          headers:
+            BkndTransId:
+              $ref: '#/components/headers/BkndTransId'
+            transId:
+              $ref: '#/components/headers/transId'
+            transactionSrc:
+              $ref: '#/components/headers/transactionSrc'
+            Content-Type:
+              $ref: '#/components/headers/Content-Type'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SC360DocumentIngestResponseV2'
+              example:
+                integrationDocId: f47ac10b-58cc-4372-a567-0e02b2c3d479
+                docId: E5DED830-A6F3-454A-93A6-15A63ABF454A
+                docType: POD
+                uniqueFileName: POD_BRS1-0002937200073610029550471_1002955047_LTB1_BRGEE.jpeg
+                messageId: 27628ba3-6996-4c01-a0f5-0d4c6ac2d337
+        '400':
+          description: Bad Request
+          headers:
+            BkndTransId:
+              $ref: '#/components/headers/BkndTransId'
+            transId:
+              $ref: '#/components/headers/transId'
+            transactionSrc:
+              $ref: '#/components/headers/transactionSrc'
+            Content-Type:
+              $ref: '#/components/headers/Content-Type'
+            APIErrorCode:
+              $ref: '#/components/headers/APIErrorCode'
+            APIErrorMsg:
+              $ref: '#/components/headers/APIErrorMsg'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SC360ErrorResponseV1'
+              examples:
+                fileNameMismatch:
+                  summary: AttachmentMetaData.fileName does not match the uploaded Attachment
+                  value:
+                    errors:
+                      - code: "400"
+                        message: POD_841113.pdf not found in attachment.
+                invalidFile:
+                  summary: File failed size, type, or content validation
+                  value:
+                    errors:
+                      - code: "400"
+                        message: document size must be '31457280' or smaller
+                invalidMetaData:
+                  summary: displayType or docType is not a recognized value
+                  value:
+                    errors:
+                      - code: "400"
+                        message: Invalid Display Type parameter 'Unknown'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /status:
+    post:
+      summary: Get the ingestion status for a previously submitted document
+      description: This endpoint is used to retrieve the processing status of a document previously submitted via the ingest endpoints, identified by its integrationDocId.
+      operationId: sC360PublisherApiStatusV2
+      security:
+        - OAuth2ClientCredentialsWithAssertion: []
+      tags:
+        - Partner Publisher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SC360StatusRequestV2'
+            example:
+              integrationDocId: 3f2504e0-4f89-11d3-9a0c-0305e82c3301
       responses:
         '200':
           description: Success
+          headers:
+            BkndTransId:
+              $ref: '#/components/headers/BkndTransId'
+            transId:
+              $ref: '#/components/headers/transId'
+            transactionSrc:
+              $ref: '#/components/headers/transactionSrc'
+            Content-Type:
+              $ref: '#/components/headers/Content-Type'
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/SC360ResponseListServiceResponse"
-              examples:
-               sampleTransportationOrderSuccessResponse:
-                value:
-                    errors:
-                      - code: 
-                        message: 
-                        source: 
-                    isCompleted: true
-                    isFaulted: false
-                    result:
-                      - messageId: 27628ba3-6996-4c01-a0f5-0d4c6ac2d337
-                        orderNumber: LD123437
-                        shipmentNumber: SN1658566
-                        shipmentUniquekey: DEMO_SN1658566_20230709
-                        docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
-                        docType: Order
-                        isCompleted: true                                 
-        '207':
-          description: Multi-Status Success Response
-          content:              
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/SC360ResponseListServiceResponse"   
-              examples:
-                sampleTransportationOrderSuccessResponse:
-                  value:
-                       errors:
-                         - code: 
-                           message: 
-                           source: 
-                       isCompleted: true
-                       isFaulted: false
-                       result:
-                         - messageId: 27628ba3-6996-4c01-a0f5-0d4c6ac2d337
-                           orderNumber: LD123437
-                           shipmentNumber: SN1658566
-                           shipmentUniquekey: DEMO_SN1658566_20230709
-                           docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
-                           docType: Order
-                           isCompleted: true    
-                         - messageId: a9ea93db-1e51-492f-83c4-d864c95db056
-                           orderNumber: LD123438
-                           shipmentNumber: SN1658567
-                           shipmentUniquekey: DEMO_SN1658566_20230710
-                           docId: 62551ca8-36c8-4655-84f1-1459440ee9ee
-                           docType: Order
-                           isCompleted: false          
+                $ref: '#/components/schemas/SC360StatusResponseV2'
+              example:
+                integrationDocId: 3f2504e0-4f89-11d3-9a0c-0305e82c3301
+                overallStatus: PartiallyCompleted
+                components:
+                  postgres:
+                    status: Failed
+                    retryCount: 3
+                    errorCode: DATABASE_UNAVAILABLE
+                  adlsStatus: Completed
+                  orderDetails:
+                    - orderNumber: '1'
+                      Status: Failed
+                    - orderNumber: '2'
+                      Status: Successful
         '400':
           description: Bad Request
-          content:                
+          headers:
+            BkndTransId:
+              $ref: '#/components/headers/BkndTransId'
+            transId:
+              $ref: '#/components/headers/transId'
+            transactionSrc:
+              $ref: '#/components/headers/transactionSrc'
+            Content-Type:
+              $ref: '#/components/headers/Content-Type'
+            APIErrorCode:
+              $ref: '#/components/headers/APIErrorCode'
+            APIErrorMsg:
+              $ref: '#/components/headers/APIErrorMsg'
+          content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/ObjectServiceResponse"
-              examples:
-                sampleTransportationOrderErrorResponse:
-                 value:
-                  errors:
-                    - code: '400'
-                      message: One or more required property is not provided value
-                      source: shipmentUniqueKey
-                  isCompleted: true
-                  isFaulted: true
-                  result:
+                $ref: '#/components/schemas/SC360ErrorResponseV1'
+              example:
+                errors:
+                  - code: "400"
+                    message: The API request is invalid or improperly formed. Please check the syntax and try again
         '401':
-          description: Authorization Error
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ObjectServiceResponse"
-              examples:
-                sampleTransportationOrderErrorResponse:
-                  value:
-                    errors:
-                      - code: '401'
-                        message: Unauthorized
-                        source: 
-                    isCompleted: true
-                    isFaulted: true
-                    result:         
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: Server Error
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/ObjectServiceResponse"
-              examples:
-                sampleTransportationOrderErrorResponse:
-                   value:
-                    errors:
-                      - code: '500'
-                        message: Unexpected server error has occurred. Please try again after some time.
-                        source: 
-                    isCompleted: true
-                    isFaulted: true
-                    result:
+          $ref: '#/components/responses/ServerError'
 components:
-  schemas:
-    ActivityInformation:
-      type: object
-      description: Use this to provide info about activities and milestones updates for the shipment.
-      properties:
-        gmtDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-          example: '2023-07-09T11:07:38.446'
-        gmtOffset:
-          minLength: 1
-          maxLength: 20
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        activityID:
-          description: Unique identifier for the activity
-          minLength: 1
-          maxLength: 128
-          type: [string, "null"]
-          example: Delivered
-        activityLocation:
-          description: Location details of the activity 
-          "$ref": "#/components/schemas/ActivityLocation"
-        activitySubType:
-          description: Optional field used to specify additional details for the activity
-          minLength: 1
-          maxLength: 250
-          type: [string, "null"]
-          example: OnTime
-        activitySubTypeDescription:
-          description: Field used to specify additional details for the activity sub type
-          minLength: 1
-          maxLength: 250
-          type: [string, "null"]
-        deliveryInformation:          
-          description: This field is used to capture any details about package delivery
-          "$ref": "#/components/schemas/DeliveryInformation"
-        description:
-          minLength: 1
-          maxLength: 250
-          type: string
-          description: activity description
-          example: Package delivered to consignee
-        localDateTime:
-          minLength: 1
-          maxLength: 100
-          type: string
-          format: date-time
-        sensorEvent:
-          description: Use this flag to specify if this activity is a result of sensor event
-          type: [boolean, "null"]
-        type:
-          description: This field is used to specify the type of activity or event
-          minLength: 1
-          maxLength: 25
-          type: string        
-      additionalProperties: true
-    ActivityLocation:
-      type: object
-      properties:
-        city:
-          description: City name where the activity generated
-          minLength: 1
-          maxLength: 512
-          type: string
-          example: Atlanta
-        country:
-          description: Country name where the activity generated
-          minLength: 1
-          maxLength: 512
-          type: string
-          example: United States Of America
-        latitude:
-          minLength: 1
-          maxLength: 20
-          type: [string, "null"]
-          description: Latitude
-          example: "+29.749907"
-        longitude:
-          minLength: 1
-          maxLength: 20
-          type: [string, "null"]
-          description: Longitude
-          example: "-95.358421"
-        postalCode:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-        stateProvince:
-          minLength: 1
-          maxLength: 512
-          type: [string, "null"]
-          example: "GA"
-      additionalProperties: false
-    BillingInformation:
-      type: object
-      description: Use this field to specify whom the shipment is charged to and descriptions for billing code
-      properties:
-        billingTermCode:
-          description: Use this field to specify whom the shipment is charged to (consignee, shipper, third party)
-          minLength: 1
-          maxLength: 10
-          type: [string, "null"]
-          example: ThirdParty
-        billingTermDescription:
-          description: Descriptions for billing code
-          minLength: 1
-          maxLength: 1000
-          type: [string, "null"]
-          example: Paid by third party
-      additionalProperties: false
-    Carrier:
-      type: object
-      description: Use this field to provide info about carrier used for shipment
-      properties:
-        carrierCode:
-          description: Carrier code of carrier used for shipment
-          minLength: 1
-          maxLength: 50
-          type: [string, "null"]
-          example: UGFF
-        carrierName:
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-        carrierType:
-          description: Carrier type of carrier used for shipment
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          example: Freight
-      additionalProperties: false
-    DeliveryInformation:
-      type: object
-      description: This field is used to capture any details about package delivery
-      properties:
-        actualDeliveryDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-          example: '2023-07-09T11:07:38.446'
-        actualDeliveryDateTimegmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: actual delivery datetime gmt offset
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        podSignatureImage:
-          minLength: 1              
-          type: [string, "null"]
-          format: base64encodedstring
-        podSignatureText:
-          minLength: 1             
-          type: [string, "null"]
-        podSignedBy:
-          minLength: 1
-          maxLength: 500
-          type: [string, "null"]
-          example: "John"
-        podSignedOn:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-      additionalProperties: false
-    Error:
-      type: object
-      properties:
-        code:
-          minLength: 1
-          maxLength: 500
-          type: [string, "null"]
-        message:
-          minLength: 1
-          maxLength: 500
-          type: [string, "null"]
-        source:
-          description: Source method name from where the exception is generated
-          minLength: 1
-          maxLength: 500
-          type: [string, "null"]
-      additionalProperties: false
-    ExceptionInformation:
-      type: object
-      description: This is used to provide additional details about the package delivery exception
-      properties:
-        exceptionType:
-          description: This field is used to provide type of exception
-          minLength: 1
-          maxLength: 255
-          type: string
-          example: Damaged
-        reasonCode:
-          description: This field is used to provide reason code of exception
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          example: Weather
-        reasonDescription:
-          description: This field is used to provide reason description of exception
-          minLength: 1
-          maxLength: 2000
-          type: [string, "null"]
-          example: Hot weather
-        resolutionCode:
-          description: This field is used to provide resolution code of exception
-          minLength: 1
-          maxLength: 255
-          type: string
-          example: Freezer
-        resolutionDescription:
-          description: This field is used to provide resolution description of exception
-          minLength: 1
-          maxLength: 2000
-          type: [string, "null"]
-          example: Freezer will be used for vaccines
-        statusCode:
-          description: This field is used to provide status code of exception
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          example: Controllable
-        statusDescription:
-          description: This field is used to provide status description of exception
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          example: Controllable
-        exceptionCreatedDate:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-          example: '2019-08-24T14:15:22Z'
-        exceptionCreatedDateGmt:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        exceptionCreatedDateGmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-      additionalProperties: false
-    Gps:
-      type: object
-      description: Use this field for shipment tracking
-      properties:
-        city:
-          description: City name where the shipment is currently present
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: Atlanta
-        country:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Country name where the shipment is currently present
-          example: United States Of America
-        gmtDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        gmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        latitude:
-          minLength: 1
-          maxLength: 20
-          type: [string, "null"]
-          description: Latitude
-          example: "+29.749907"
-        localDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        longitude:
-          minLength: 1
-          maxLength: 20
-          type: [string, "null"]
-          description: Longitude
-          example: "-95.358421"
-      additionalProperties: false
-    HumidityLevel:
-      type: object
-      description: Use this field to provide information about the shipment humidity conditions
-      properties:
-        gmtDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        gmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        humidity:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "40"
-        humidityUOM:
-          description: Humidity Unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: g/m3
-        localDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-      additionalProperties: false
-    InternationalShipment:
-      description: Use this field for international shipment info like country and commodity code
-      type: object
-      properties:
-        harmonizedCommodityCode:
-          description: The international commodity or harmonized code that represents the commodity contained in the invoice line
-          minLength: 1
-          maxLength: 50
-          type: [string, "null"]
-          example: "0701.10"
-        shipmentExportCountryCode:
-          description: Country Code of shipment export
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: US
-        specialInstructions:
-          description: Any international special instructions required
-          minLength: 1              
-          type: [string, "null"]
-      additionalProperties: false
-    LightStrength:
-      description: Light sensor data
-      type: object
-      properties:
-        gmtDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        gmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        light:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Light sensor
-          example: "20"
-        lightUOM:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          enum: 
-          - lux
-          - candles
-          - lumens
-          - footcandles
-        localDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-      additionalProperties: false
-    ObjectServiceResponse:
-      description: Service response object containgin details if the shipments were processed successfully or not.
-      type: object
-      properties:
-        errors:
-          type: [array, "null"]
-          items:
-            "$ref": "#/components/schemas/Error"
-        isCompleted:
-          description: This field denotes if the request was processed successfully or not
-          type: boolean
-        isFaulted:
-          description: This field denotes if there is any error while precessing the shipments
-          type: boolean
-        result:
-          description: List of shipments received in request with the status if they were processed successfully or not
-          type: [object, "null"]
-      additionalProperties: false
-    OrderDetails:
-      required:
-      - customerAccountNumber
-      - shipmentDetails
-      type: object    
-      description: Use this section to provide/map info about the order (ex load, shipment etc)    
-      properties:
-        customerAccountNumber:
-          minLength: 1
-          maxLength: 100
-          type: string
-          pattern: ^[a-zA-Z0-9_]*$
-        orderNumber:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-        customerPONumber:
-          minLength: 1              
-          type: [string, "null"]
-          description: Customer Purchase Order Number
-          example: "SO1023674"
-        orderPlacedDate:
-          minLength: 1
-          maxLength: 100
-          type: string
-          format: date-time
-          example: '2023-07-09T11:07:38.446'
-        shipmentDetails:
-          type: array
-          description: Use this section to provide information about the shipment
-          maxItems: 500
-          items:
-            "$ref": "#/components/schemas/ShipmentDetail"
-      additionalProperties: false
-    PartyDetail:
-      description: Use this section to provide info about entities associated with the shipment. For ex, Shipper, Consignee etc.
-      type: object
-      properties:
-        city:
-          minLength: 1
-          maxLength: 512
-          type: string
-          description: Party(Shipper, Consignee, etc) city name
-          example: Atlanta
-        countryCode:
-          minLength: 1
-          maxLength: 50
-          type: string   
-          description: Party(Shipper, Consignee, etc) Country code
-          example: US        
-        stateCode:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "GA"
-        type:
-          minLength: 1
-          maxLength: 10
-          type: string
-          enum: 
-          - Shipper
-          - Consignee
-      additionalProperties: false
-    SC360Interface:
-      description: Supply chain 360 interface
-      required:
-      - docType
-      - orderDetails
-      - sourceSystem
-      type: object
-      properties:
-        sbMessageId:
-          description: Service Bus message id
-          minLength: 1
-          type: [string, "null"]
-          example: "6e01c1d5-3ee4-49ad-bc3a-b6b787670f71"
-        docFlow:
-          minLength: 1
-          maxLength: 25
-          type: string
-          description: Field for publishers to populate about the document flow type
-          enum:
-          -  Inbound
-          -  Outbound
-        docId:
-          minLength: 16
-          maxLength: 50
-          type: string
-          description: Unique Identifier for JSON message. Source system will generate a value for this field and ensure it is unique.
-        docTime:
-          minLength: 1
-          maxLength: 100
-          type: string
-          description: Current Date/Time when message is generated in UTC format
-          format: date-time
-        docType:
-          minLength: 1
-          maxLength: 25
-          type: string
-          enum: 
-          - OrderStatus
-          - Order
-        docVer:
-          minLength: 1
-          maxLength: 10
-          type: string
-          description: Document version. Current version is 1.0
-        transactionType:
-          minLength: 1
-          type: [string, "null"]
-        orderDetails:
-          type: array
-          maxItems: 500
-          items:
-            "$ref": "#/components/schemas/OrderDetails"
-        originalDocId:
-          minLength: 1
-          maxLength: 50
-          type: [string, "null"]
-          description: Unique Identifier for JSON message at the publisher side. Optional field for message publishers to populate
-        sourceSystem:
-          minLength: 1
-          maxLength: 50
-          type: string
-          description: source system name
-          example: "BOMI"
-        partnerId:
-          minLength: 1
-          type: [string, "null"]
-      additionalProperties: false
-    SC360InterfaceSC360IngestRequest:
-      description: Supply chain 360 interface ingest request
-      required:
-      - apiVersion
-      - request
-      type: object
-      properties:
-        request:
-          "$ref": "#/components/schemas/SC360Interface"
-        apiVersion:
-          minLength: 1
-          type: string
-          enum: 
-          - v1.0
-      additionalProperties: false
-    SC360Response:
-      description: Supply chain 360 response
-      required:
-      - docId
-      - docType
-      - messageId
-      - orderNumber
-      - shipmentNumber
-      - shipmentUniquekey
-      type: object
-      properties:
-        messageId:
-          description: Service bus message id for a shipment
-          minLength: 1
-          type: string
-          example: "6e01c1d5-3ee4-49ad-bc3a-b6b787670f71"
-        orderNumber:
-          description: Unique identifier for the order/load. An order could have multiple shipments.
-          minLength: 1
-          type: string
-          example: LD123437
-        shipmentNumber:
-          minLength: 1
-          type: string
-          description: Unique identifier of a shipment
-          example: SN12345678
-        shipmentUniquekey:
-          minLength: 1
-          type: string
-          description: shipmentUniqueKey is used to uniquely identify a shipment
-          example:  BOMI_SN1658566_20230709
-        docId:
-          minLength: 1
-          type: string
-          description: Unique Identifier for JSON message. Source system will generate a value for this field and ensure it is unique.
-          example: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
-        docType:
-          minLength: 1
-          type: string
-          enum: 
-            - OrderStatus
-            - Order
-        isCompleted:
-          type: boolean
-      additionalProperties: false
-    SC360ResponseListServiceResponse:
-      description: Supply chain 360 response list of process shipments
-      type: object
-      properties:
-        errors:
-          type: [array, "null"]
-          items:
-            "$ref": "#/components/schemas/Error"
-        isCompleted:
-          description: This field denotes if the request was processed successfully or not
-          type: boolean
-        isFaulted:
-          description: This field denotes if there is any error while precessing the shipments
-          type: boolean
-        result:
-          description: List of shipments received in request with the status if they were processed successfully or not
-          type: [array, "null"]
-          items:
-            "$ref": "#/components/schemas/SC360Response"
-      additionalProperties: false
-    SensorData:
-      type: object
-      description: This section is used for capturing sensor level data for the package when the sensor event flag is true
-      properties:
-        gps:
-          "$ref": "#/components/schemas/Gps"
-        humidityLevel:
-          "$ref": "#/components/schemas/HumidityLevel"
-        lightStrength:
-          "$ref": "#/components/schemas/LightStrength"
-        shockForce:
-          "$ref": "#/components/schemas/ShockForce"
-        temperature:
-          "$ref": "#/components/schemas/Temperature"
-      additionalProperties: false
-    Service:
-      type: object
-      description: Service information like service code (ex ground, overnight, international and descriptions)
-      properties:
-        carrierServiceCode:
-          description: Use this field to specify the carrier service level if different than service level
-          minLength: 1
-          maxLength: 255
-          type: string
-          example: Standard
-        carrierServiceDescription:
-          description: Description for carrier service level
-          minLength: 1              
-          type: [string, "null"]
-          example: Standard
-        handlingCode:
-          description: Shipment package handling instructions code
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          example: Fragile
-        handlingDescription:
-          description: Shipment package handling instructions description
-          minLength: 1              
-          type: [string, "null"]
-          example: Fragile content, handle with care
-        saturdayDeliveryFlag:
-          minLength: 1      
-          maxLength: 1        
-          type: [string, "null"]
-          enum: 
-          - Y
-          - N
-        serviceCode:
-          description: Code of service level for the shipment 
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          example: GND
-        serviceDescription:
-          description: Description for the level of service
-          minLength: 1
-          type: [string, "null"]
-          example: Ground
-      additionalProperties: false
-    ShipUnit:
-      description: List of shipping units like items, length, width, height, etc
-      type: object
-      properties:
-        dimensionWeight:
-          description: Shipment Unit Dimensional Weight. This is the estimated weight of the package based on its dimensions.
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "200.00"
-        dimensionWeightUOM:
-          description: Dimensional weight unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: kg/dm3
-        height:
-          description: Height of the shipment package unit
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "25.10"
-        heightUOM:
-          description: Height unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: cm
-        itemDesciption:
-          description: Shipment unit items description
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: medical equipments
-        length:
-          description: Length of the shipment package unit
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "25.10"
-        lengthUOM:
-          description: Length unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: cm
-        weight:
-          description: Weight of the shipment package unit
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "20"
-        weightUOM:
-          description: Weight unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: kg
-        width:
-          description: Widht of the shipment package unit
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "25.10"
-        widthUOM:
-          description: Width unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: cm
-        shipmentQuantity:
-          description: Quantity of items in shipment unit
-          type: [integer, "null"]
-          format: int32
-          example: 20
-        volume:
-          description: Volume of the shipment package unit
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: "50.0"
-        volumeUOM:
-          description: Volume unit of measurement
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          example: dm3
-      additionalProperties: false
-    ShipmentDetail:
-      required:
-      - shipmentNumber
-      - shipmentPlacedDate
-      - shipmentUniqueKey
-      type: object
-      properties:
-        activityInformation:
-          description: Use this to provide info about activities and milestones updates for the shipment.
-          "$ref": "#/components/schemas/ActivityInformation"
-        actualPickupDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-          example: '2019-08-24T14:15:22Z'
-        billingInformation:
-          description: Use this field to specify whom the shipment is charged to and descriptions for billing code
-          "$ref": "#/components/schemas/BillingInformation"
-        carrier:
-          description: Use this field to provide info about carrier used for shipment
-          "$ref": "#/components/schemas/Carrier"
-        collectOnDeliveryAmount:
-          minLength: 1
-          maxLength: 225
-          type: [string, "null"]
-        collectOnDeliveryCurrency:
-          minLength: 1
-          maxLength: 200
-          type: [string, "null"]
-          description: Currency code of the amount received on delivery
-        earliestDeliveryDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-          example: '2019-08-24T14:15:22Z'
-        internationalShipment:
-          "$ref": "#/components/schemas/InternationalShipment"
-        latestDeliveryDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-          example: '2019-08-24T14:15:22Z'
-        leadShipmentNumber:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          description: Use this field to provide key information for the lead shipment in case there are multiple packages in a shipment
-        partyDetails:
-          type: [array, "null"]
-          description: Use this section to provide info about entities associated with the shipment. For ex, Shipper, Consignee etc
-          items:
-            "$ref": "#/components/schemas/PartyDetail"
-        rescheduledDeliveryDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        scheduledDeliveryDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        scheduledPickupDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        sensorData:
-          description: This section is used for capturing sensor level data for the package
-          "$ref": "#/components/schemas/SensorData"
-        service:
-          "$ref": "#/components/schemas/Service"
-        shipUnits:
-          type: [array, "null"]
-          description: List of shipping units like number of items, length, width, height, 
-          items:
-            "$ref": "#/components/schemas/ShipUnit"
-        shipmentDescription:
-          minLength: 1
-          maxLength: 1000
-          type: [string, "null"]
-          description: Shipment contents description text
-          example: fragile material
-        shipmentNumber:
-          minLength: 1
-          maxLength: 100
-          type: string
-          description: Unique identifier of a shipment
-          example: SN12345678
-        shipmentReferences:
-          type: [array, "null"]
-          description: List of reference information about the package
-          items:
-            "$ref": "#/components/schemas/ShipmentReference"
-        specialInformation:
-          description: Provide any special information about shipment like Hazardous material 
-          "$ref": "#/components/schemas/SpecialInformation"
-        temperatureCondition:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Temperature condition
-          example: "Amber"
-        shipmentPlacedDate:
-          type: string
-          format: date-time
-        carrierShipmentNumber:
-          type: [array, "null"]
-          items:
-            type: string
-        shipmentUniqueKey:
-          minLength: 1
-          maxLength: 100
-          type: string
-          description: shipmentUniqueKey is used to uniquely identify a shipment
-        shipmentBookedDate:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        exceptionInformation:
-          description: This is used to provide additional details about the package delivery exception
-          "$ref": "#/components/schemas/ExceptionInformation"
-      additionalProperties: false
-    ShipmentReference:
-      type: object
-      description: List of reference information about the package
-      properties:
-        referenceCode:
-          minLength: 1
-          maxLength: 50
-          type: [string, "null"]
-          description: Code that identifies the reference value
-          example: Order
-        referenceType:
-          minLength: 1
-          maxLength: 50
-          type: string
-          description: This field is used to specify the type of reference field
-          example: shipment
-        referenceValue:
-          minLength: 1
-          maxLength: 255
-          type: string
-          description: Reference value
-          example: PO12345
-      additionalProperties: false
-    ShockForce:
-      type: object
-      description: Has shipment been dropped or otherwise exposed to an impact force that exceeds a predetermined level
-      properties:
-        gmtDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        gmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        localDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        shock:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Shipment has been dropped or otherwise exposed to an impact force that exceeds a predetermined level
-          example: "20"
-        shockUOM:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Shock Unit of measurement
-          example: "g's"
-      additionalProperties: false
-    SpecialInformation:
-      type: object
-      description: Provide any special information about shipment like Hazardous material 
-      properties:
-        hazmatCategoryCode:
-          minLength: 1
-          maxLength: 255
-          type: [string, "null"]
-          description: Hazardous material category code
-          example: Explosives
-        hazmatCategoryDescription:
-          minLength: 1
-          maxLength: 1000
-          type: [string, "null"]
-          description: Hazardous material category description
-          example: Explosives
-        hazmatFlag:
-          minLength: 1
-          maxLength: 1
-          type: [string, "null"]
-          enum: 
-          - Y
-          - N
-      additionalProperties: false
-    Temperature:
-      type: object
-      description: Temperature information of the shipment
-      properties:
-        gmtDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        gmtOffset:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          pattern: '[+-][0-9]{2}:[0-9]{2}\b'
-          example: "-04:00"
-        localDateTime:
-          minLength: 1
-          maxLength: 100
-          type: [string, "null"]
-          format: date-time
-        temperatureInfo:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Temperature value of the container
-          example: "10"
-        temperatureUOM:
-          minLength: 1
-          maxLength: 25
-          type: [string, "null"]
-          description: Temperature unit of measurement
-          example: "C"
-          enum: 
-          - C
-          - F
-      additionalProperties: false
-  securitySchemes:        
-    OAuth2:
+  securitySchemes:
+    OAuth2ClientCredentialsWithAssertion:
       type: oauth2
       description: |
         Find your Client ID and Secret on your app info page.
-        1. Select \"Try It\"
-        2. In the Security section enter your Client ID and Secret.
-        3. Select \"Request Token\"
-        4. Enter any additional information in the Body and Parameters sections.
-        5. Select \"Send\" to execute your API request
+          1. Select "Try It"
+          2. In the Security section enter your Client ID and Secret
+          3. Select "Request Token"
+          4. Enter any additional information in the Body and Parameters sections
+          5. Select "Send" to execute your API request"
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://wwwcie.ups.com/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}
-security:
-- OAuth2: []
-  
+  headers:
+    BkndTransId:
+      description: The backend transaction id.
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        example: 383f7d397a48
+    transId:
+      description: An identifier unique to the request.
+      required: true
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 36
+        pattern: ^[a-zA-Z0-9-.]{3,36}$
+        example: 0a1b9c2d8e3f7g4h6i5
+    transactionSrc:
+      description: Identifies the client/source application that is calling.
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 36
+        pattern: ^[a-zA-Z0-9-.]{1,36}$
+        example: ups.com
+    APIErrorCode:
+      description: The API error code. Conditionally required in error conditions only.
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        example: "250002"
+    APIErrorMsg:
+      description: The API error message. Conditionally required in error conditions only.
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        example: Invalid token or token is not present.
+    Content-Type:
+      description: |
+        The Content-Type header indicates the media type of the associated
+        request or response payload
+      required: true
+      schema:
+        type: string
+        enum:
+          - application/json
+  responses:
+    Unauthorized:
+      description: Unauthorized. Returned when the bearer token is missing or invalid.
+      headers:
+        BkndTransId:
+          $ref: "#/components/headers/BkndTransId"
+        transId:
+          $ref: "#/components/headers/transId"
+        transactionSrc:
+          $ref: "#/components/headers/transactionSrc"
+        Content-Type:
+          $ref: "#/components/headers/Content-Type"
+        APIErrorCode:
+          $ref: "#/components/headers/APIErrorCode"
+        APIErrorMessage:
+          $ref: "#/components/headers/APIErrorMsg"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SC360ErrorResponseV1'
+          example: 
+            errors: 
+              - code: "250002"
+                message: Invalid Authentication Information.
+    ServerError:
+      description: Internal server error. A server-side issue is preventing the request from being processed.
+      headers:
+        BkndTransId:
+          $ref: "#/components/headers/BkndTransId"
+        transId:
+          $ref: "#/components/headers/transId"
+        transactionSrc:
+          $ref: "#/components/headers/transactionSrc"
+        Content-Type:
+          $ref: "#/components/headers/Content-Type"
+        APIErrorCode:
+          $ref: "#/components/headers/APIErrorCode"
+        APIErrorMessage:
+          $ref: "#/components/headers/APIErrorMsg"
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SC360ErrorResponseV1'
+          example:
+            errors:
+              - code: TBD
+                message: Internal Server Error.
+  schemas:
+    #/shipment-data
+    Sc360IngestRequestV2:
+      allOf:
+        - $ref: '#/components/schemas/SC360IngestBaseV2'
+        - type: object
+          description: Supply chain 360 interface
+          required: 
+            - docFlow
+            - docDateTime
+            - orderDetails
+            - sourceSystem
+          properties:
+            docDateTime:
+              $ref: '#/components/schemas/SC360DateTimeV2'
+            docFlow:
+              type: string
+              description: Direction of the document flow
+            docVer:
+              type: string
+              description: Current document version.
+            transactionType:
+              type: string
+              description: Transaction type populated by the message publisher.
+            orderDetails:
+              type: array
+              description: List of order records.
+              items:
+                type: object
+                description: Use this section to provide/map info about the order (ex load, shipment etc)
+                required: 
+                  - customerAccountNumber
+                  - shipmentDetails
+                properties:
+                  customerAccountNumber:
+                    type: string
+                    description: Customer account number associated with the shipment.
+                  orderNumber:
+                    type: string
+                    description: Unique identifier for the order or load. An order can contain multiple shipments.
+                  customerPONumber:
+                    type: string
+                    description: Customer Purchase Order Number
+                  orderPlacedDate:
+                    $ref: '#/components/schemas/SC360DateTimeV2'
+                  orderCompletionDateTime:
+                    $ref: '#/components/schemas/SC360DateTimeV2'
+                  originScanLocation:
+                    type: string
+                    description: Location where the shipment was originally scanned.
+                  orderStatusName:
+                    type: string
+                    description: Status of the order.
+                  shipmentServiceLevel:
+                    type: string
+                    description: Speed, priority, or type of delivery service selected for the shipment.
+                  serviceMode:
+                    type: string
+                    description: Mode of transportation used for the shipment.
+                  shipmentMode:
+                    type: string
+                    description: Mode by which the shipment will be shipped, such as ground, air, ocean, parcel, LTL, or TL.
+                  originTimeZoneShipbydateName:
+                    type: string
+                    description: Time-zone name used at the shipment origin when determining the ship-by date.
+                  originTimeZoneOffset:
+                    type: number
+                    format: decimal
+                    description: Signed time difference in hours between UTC and the local time at the shipment origin.
+                  destinationTimeZoneName:
+                    type: string
+                    description: Time-zone name at the shipment destination.
+                  destinationTimeZoneOffset:
+                    type: number
+                    format: decimal
+                    description: Signed time difference in hours between UTC and the local time at the shipment destination.
+                  orderReferences:
+                    type: array
+                    description: Reference values associated with the order.
+                    items:
+                      type: object
+                      properties:
+                        referenceCode:
+                          type: string
+                          description: Code identifying the order reference.
+                        referenceType:
+                          type: string
+                          description: Type of the order reference.
+                        referenceValue:
+                          type: string
+                          description: Value associated with the order reference type.
+                      additionalProperties: false
+                  shipmentItems:
+                    type: array
+                    description: Items included in the shipment.
+                    items:
+                      type: object
+                      properties:
+                        itemType:
+                          type: string
+                          description: Type of item.
+                        itemNumber:
+                          type: string
+                          description: Alphanumeric stock-keeping-unit code that identifies the item.
+                        itemDescription:
+                          type: string
+                          description: Description of the item.
+                        itemWeight:
+                          type: string
+                          description: The weight of the item
+                        itemWeightUOM:
+                          type: string
+                          description: Unit of measurement for the item weight.
+                        itemDimensions:
+                          type: object
+                          properties:
+                            itemHeight:
+                              type: string
+                              description: Item height.
+                            itemLength:
+                              type: string
+                              description: Item length.
+                            itemWidth:
+                              type: string
+                              description: Item width.
+                            itemDimensionUOM:
+                              type: string
+                              description: Unit of measurement for item dimensions.
+                          additionalProperties: false
+                        lineNumber:
+                          type: integer
+                          format: int32
+                          description: Identifier for the line within the order to which the item belongs.
+                        shippedQuantity:
+                          type: integer
+                          format: int32
+                          description: Quantity of the item that was shipped.
+                        requestedQuantity:
+                          type: integer
+                          format: int32
+                          description: Quantity of the item requested by the customer.
+                        asnNumber:
+                          type: string
+                          description: Advance shipping notice number. Applies to inbound orders.
+                        clientAsnNumber:
+                          type: string
+                          description: Client advance shipping notice number. Applies to inbound orders.
+                        lineReferences:
+                          type: array
+                          description: References associated with the shipment item. Up to 15 can be provided and stored; currently, only the first 5 are viewable.
+                          items:
+                            type: string
+                        itemHumidityLimit:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        itemLightLimit:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        itemShockLimit:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        itemTemperatureInfo:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        itemBatteryLimit:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        itemPressureLimit:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        itemMotionLimit:
+                          $ref: '#/components/schemas/SC360ItemSensorLimitV2'
+                        trackingNumber:
+                          type: string
+                          description: Alphanumeric identifier used to track the item.
+                      additionalProperties: false
+                  shipmentDetails:
+                    type: array
+                    description: Array containing shipment records for the order.
+                    items:
+                      type: object
+                      required: 
+                        - shipmentNumber
+                      properties:
+                        trackingNumber:
+                          type: string
+                          description: Alphanumeric identifier used to track the item.
+                        shipmentShippedDate:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        expectedShipByDate:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        activityInformation:
+                          type: array
+                          description: Latest shipment activity or event information.
+                          items:
+                            type: object
+                            description: Use this to provide info about activities and milestones updates for the shipment.
+                            required: 
+                              - localDateTime
+                            properties:
+                              activityCode:
+                                type: string
+                                description: Code identifying the shipment activity, milestone, or status event.
+                              gmtDateTime:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              activityId:
+                                type: string
+                                description: Unique identifier for the activity
+                              activityLocation:
+                                type: object
+                                description: Location details of the activity
+                                properties:
+                                  type:
+                                    type: string
+                                  city:
+                                    type: string
+                                    description: City where the activity occurred.
+                                  country:
+                                    type: string
+                                  latitude:
+                                    $ref: '#/components/schemas/SC360LatitudeV2'
+                                  longitude:
+                                    $ref: '#/components/schemas/SC360LongitudeV2'
+                                  postalCode:
+                                    type: string
+                                    description: Postal code of the activity location.
+                                  stateProvince:
+                                    $ref: '#/components/schemas/SC360StateProvinceV2'
+                                additionalProperties: false
+                              segmentId:
+                                type: integer
+                                format: int32
+                              flightVoyageNumber:
+                                type: string
+                              activitySubType:
+                                type: string
+                                description: Optional field used to specify additional details for the activity
+                              description:
+                                type: string
+                                description: Activity description
+                              activitySubTypeDescription:
+                                type: string
+                                description: Field used to specify additional details for the activity sub type
+                              isException:
+                                type: string
+                                description: Exception flag.
+                              deliveryInformation:
+                                type: object
+                                description: This field is used to capture any details about package delivery
+                                properties:
+                                  actualDeliveryDateTime:
+                                    $ref: '#/components/schemas/SC360DateTimeV2'
+                                  actualDeliveryDateTimegmtOffset:
+                                    type: string
+                                    description: GMT offset for the actual delivery date and time.
+                                  podSignatureImage:
+                                    type: string
+                                    format: byte
+                                    description: Proof-of-delivery signature image encoded as base64.
+                                  podSignatureText:
+                                    type: string
+                                    description: Proof-of-delivery signature text.
+                                  podSignedBy:
+                                    type: string
+                                    description: Name of the consignee who signed the proof of delivery.
+                                  podSignedOnDateTime:
+                                    $ref: '#/components/schemas/SC360DateTimeV2'
+                                additionalProperties: false
+                              activityCodedDescription:
+                                type: string
+                              localDateTime:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              sensorEvent:
+                                type: boolean
+                                description: Use this flag to specify if this activity is a result of sensor event
+                              type:
+                                type: string
+                                description: This field is used to specify the type of activity or event
+                              ftzStatus:
+                                type: string
+                              trackingNumber:
+                                type: string
+                              estimatedDeparture:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              actualDeparture:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              departureStatus:
+                                type: string
+                              estimatedArrival:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              actualArrival:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              arrivalStatus:
+                                type: string
+                              origin:
+                                type: string
+                                description: Shipment origin.
+                              destination:
+                                type: string
+                                description: Shipment destination.
+                              vendorName:
+                                type: string
+                              vendorServiceName:
+                                type: string
+                              pickupTimezoneName:
+                                type: string
+                              dropOffTimezoneName:
+                                type: string
+                              pickupLocationId:
+                                type: integer
+                                format: int32
+                              dropOffLocationId:
+                                type: integer
+                                format: int32
+                              transportationMode:
+                                type: string
+                              plannedMilestoneDate:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                            additionalProperties: false
+                        actualPickupDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        actualShipmentDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        carrier:
+                          type: object
+                          description: Use this field to provide info about carrier used for shipment
+                          properties:
+                            carrierCode:
+                              type: string
+                              description: Carrier code of carrier used for shipment
+                            carrierName:
+                              type: string
+                            carrierType:
+                              type: string
+                              description: Carrier type of carrier used for shipment
+                          additionalProperties: false
+                        earliestShipDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        latestShipDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        earliestDeliveryDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        internationalShipment:
+                          type: object
+                          description: Use this field for international shipment info like country and commodity code
+                          properties:
+                            harmonizedCommodityCode:
+                              type: string
+                              description: The international commodity or harmonized code that represents the commodity contained in the invoice line
+                            shipmentExportCountryCode:
+                              $ref: '#/components/schemas/SC360CountryCodeV2'
+                            specialInstructions:
+                              type: string
+                              description: Any international special instructions required
+                          additionalProperties: false
+                        latestDeliveryDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        leadShipmentNumber:
+                          type: string
+                          description: Lead or master shipment number when multiple related shipments are grouped together.
+                        partyDetails:
+                          type: array
+                          description: Array of party details associated with the shipment.
+                          items:
+                            type: object
+                            description: Use this section to provide info about entities associated with the shipment. For ex, Shipper, Consignee etc.
+                            properties:
+                              addressLine1:
+                                type: string
+                                description: First address line associated with the party.
+                              addressLine2:
+                                type: string
+                                description: Second address line associated with the party.
+                              addressLine3:
+                                type: string
+                                description: Third address line associated with the party.
+                              attentionName:
+                                type: string
+                                description: Name to receive attention for the party.
+                              city:
+                                type: string
+                                description: City where the party is located.
+                              country:
+                                type: string
+                                description: Country where the party is located.
+                              countryCode:
+                                $ref: '#/components/schemas/SC360CountryCodeV2'
+                              county:
+                                type: string
+                                description: County where the party is located.
+                              email:
+                                type: string
+                                description: Email address of the party.
+                              fax:
+                                type: string
+                                description: Fax number of the party.
+                              name:
+                                type: string
+                                description: Name of the shipper or consignee.
+                              phone:
+                                type: string
+                                description: Phone number of the party.
+                              postalCode:
+                                type: string
+                                description: Postal code for the party's address.
+                              stateCode:
+                                type: string
+                                description: The <a href="https://en.wikipedia.org/wiki/ISO_3166-2:US" target="_blank">ISO 3166-2</a> state code
+                                minLength: 2
+                                maxLength: 2
+                                pattern: ^[A-Z]{2}
+                                example: NJ
+                              type:
+                                type: string
+                                description: Party type, such as SHIPPER or CONSIGNEE.
+                              postalName:
+                                type: string
+                                description: Name of the local postal carrier.
+                              latitude:
+                                $ref: '#/components/schemas/SC360LatitudeV2'
+                              longitude:
+                                $ref: '#/components/schemas/SC360LongitudeV2'
+                            additionalProperties: false
+                        rescheduledDeliveryDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        scheduledDeliveryDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        scheduledDeliveryDateTimeZone:
+                          type: string
+                          description: Time zone at the time of delivery.
+                        estimatedDeliveryDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        scheduledPickupDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        service:
+                          type: object
+                          description: Service information like service code (ex ground, overnight, international and descriptions)
+                          properties:
+                            carrierServiceCode:
+                              type: string
+                              description: Code identifying the carrier transportation service associated with the shipment.
+                            carrierServiceDescription:
+                              type: string
+                              description: Description of the carrier service identified by carrierServiceCode.
+                            serviceCode:
+                              type: string
+                              description: Level of service for the shipment.
+                            serviceDescription:
+                              type: string
+                              description: Description of the level of service.
+                          additionalProperties: false
+                        shipUnits:
+                          type: array
+                          description: Array of shipping units.
+                          items:
+                            type: object
+                            description: List of shipping units like items, length, width, height, etc
+                            properties:
+                              packageNumber:
+                                type: string
+                                description: Alphanumeric identifier used to track the item.
+                              subTrackingNumber:
+                                type: string
+                                description: Alphanumeric identifier used to track the item within a shipment.
+                              height:
+                                type: string
+                                description: Height of the shipment package unit
+                              heightUOM:
+                                type: string
+                                description: Height unit of measurement
+                              length:
+                                type: string
+                                description: Length of the shipment package unit
+                              lengthUOM:
+                                type: string
+                                description: Length unit of measurement
+                              width:
+                                type: string
+                                description: Width of the shipment package unit
+                              widthUOM:
+                                type: string
+                                description: Width unit of measurement
+                              volume:
+                                type: string
+                                description: Volume of the shipment package unit
+                              volumeUOM:
+                                type: string
+                                description: Volume unit of measurement
+                              weight:
+                                type: string
+                                description: Weight of the shipment package unit
+                              weightUOM:
+                                type: string
+                                description: Weight unit of measurement
+                              itemDescription:
+                                type: string
+                                description: Description of the item in the shipping unit.
+                              shipmentQuantity:
+                                type: integer
+                                format: int32
+                                description: Quantity of items in shipment unit
+                              deliveryInstructions:
+                                type: string
+                                description: Delivery instructions for the shipped unit.
+                            additionalProperties: false
+                        shipmentDescription:
+                          type: string
+                          description: Description of the shipment.
+                        shipmentNumber:
+                          type: string
+                          description: Unique identifier of a shipment
+                        sensorData:
+                          type: object
+                          description: This section is used for capturing sensor level data for the package when the sensor event flag is true
+                          properties:
+                            gps:
+                              type: object
+                              description: Use this field for shipment tracking
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                locationCode:
+                                  type: string
+                                  description: Code identifying the GPS location.
+                                city:
+                                  type: string
+                                  description: City where the shipment is currently located.
+                                stateProvince:
+                                  $ref: '#/components/schemas/SC360StateProvinceV2'
+                                postalCode:
+                                  type: string
+                                  description: Postal code of the shipment's current location.
+                                country:
+                                  type: string
+                                  description: Country where the shipment is currently located.
+                                latitude:
+                                  $ref: '#/components/schemas/SC360LatitudeV2'
+                                longitude:
+                                  $ref: '#/components/schemas/SC360LongitudeV2'
+                                locationMethod:
+                                  type: string
+                                  description: Method used to determine the shipment location.
+                                locationType:
+                                  type: string
+                                  description: Type of the shipment location.
+                                gmtDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            humidityLevel:
+                              type: object
+                              description: Use this field to provide information about the shipment humidity conditions
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                humidity:
+                                  type: string
+                                  description: Humidity measurement value.
+                                humidityUOM:
+                                  type: string
+                                  description: Unit of measurement for humidity.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            lightStrength:
+                              type: object
+                              description: Light sensor data
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                light:
+                                  type: string
+                                  description: Light measurement value.
+                                lightUOM:
+                                  type: string
+                                  description: Unit of measurement for light.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            shockForce:
+                              type: object
+                              description: Has shipment been dropped or otherwise exposed to an impact force that exceeds a predetermined level
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                shock:
+                                  type: string
+                                  description: Shock measurement value.
+                                shockUOM:
+                                  type: string
+                                  description: Unit of measurement for shock.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            temperature:
+                              type: object
+                              description: Temperature information of the shipment
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                temperatureInfo:
+                                  type: string
+                                  description: Temperature measurement value.
+                                temperatureUOM:
+                                  type: string
+                                  description: Unit of measurement for temperature.
+                                isLatestTemperature:
+                                  type: string
+                                  description: Indicates whether this is the latest temperature measurement.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            batteryLevel:
+                              type: object
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                battery:
+                                  type: string
+                                  description: Battery measurement value.
+                                batteryUOM:
+                                  type: string
+                                  description: Unit of measurement for battery level.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            switch:
+                              type: object
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                switchStateCode:
+                                  type: string
+                                  description: Code identifying the switch state.
+                                switchStateDescription:
+                                  type: string
+                                  description: Description of the switch state.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            pressureLevel:
+                              type: object
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                pressure:
+                                  type: string
+                                  description: Pressure measurement value.
+                                pressureUOM:
+                                  type: string
+                                  description: Unit of measurement for pressure.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                            motionLevel:
+                              type: object
+                              properties:
+                                deviceTagId:
+                                  type: string
+                                  description: Identifier of the measuring device.
+                                motion:
+                                  type: string
+                                  description: Motion measurement value.
+                                motionUOM:
+                                  type: string
+                                  description: Unit of measurement for motion.
+                                localDateTime:
+                                  $ref: '#/components/schemas/SC360DateTimeV2'
+                              additionalProperties: false
+                          additionalProperties: false
+                        shipmentReferences:
+                          type: array
+                          description: Reference information associated with the shipment.
+                          items:
+                            type: object
+                            description: List of reference information about the package
+                            properties:
+                              referenceCode:
+                                type: string
+                                description: Code identifying the shipment reference.
+                              referenceType:
+                                type: string
+                                description: Type of the shipment reference.
+                              referenceValue:
+                                type: string
+                                description: Value associated with the shipment reference type.
+                            additionalProperties: false
+                        shipmentPlacedDate:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        originalPickupDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        shippedDateTimeZone:
+                          type: string
+                          description: Time-zone name provided when the shipment was shipped.
+                        shipmentPlacedDateTimeZone:
+                          type: string
+                          description: Time-zone name provided when the shipment was created.
+                        originalScheduledDeliveryDateTime:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        originalScheduledDeliveryDateTimeZone:
+                          type: string
+                          description: Time-zone name for the expected delivery date and time.
+                        carrierShipmentNumber:
+                          type: array
+                          description: List of carrier shipment numbers.
+                          items:
+                            type: string
+                        shipmentUniqueKey:
+                          type: string
+                          description: Unique alphanumeric value that identifies the shipment across all orders. A GUID is recommended.
+                        shipmentBookedDate:
+                          $ref: '#/components/schemas/SC360DateTimeV2'
+                        orderType:
+                          type: string
+                          description: Business purpose or category of the order used to determine how it is processed, fulfilled, invoiced, and transported.
+                        inboundType:
+                          type: string
+                          description: Classification of the inbound shipment, such as whether the inbound movement is planned.
+                        originLocationCode:
+                          type: string
+                          description: Location code of the shipment origin.
+                        destinationLocationCode:
+                          type: string
+                          description: Location code of the shipment destination.
+                        note:
+                          type: string
+                          description: Shipment instructions.
+                        exceptionInformation:
+                          type: array
+                          description: Additional details about shipment exceptions.
+                          items:
+                            type: object
+                            description: This is used to provide additional details about the package delivery exception
+                            properties:
+                              exceptionType:
+                                type: string
+                                description: Type of exception.
+                              exceptionReasonType:
+                                type: string
+                                description: Type of reason for the shipment exception.
+                              reasonCode:
+                                type: string
+                                description: Code identifying the exception reason.
+                              reasonDescription:
+                                type: string
+                                description: Description of the exception reason code.
+                              exceptionPrimaryIndicator:
+                                type: string
+                                description: Indicator identifying the primary exception reason.
+                              exceptionCategory:
+                                type: string
+                                description: Category of the exception.
+                              resolutionCode:
+                                type: string
+                                description: Code identifying the exception resolution.
+                              resolutionDescription:
+                                type: string
+                                description: Description of the exception resolution.
+                              statusCode:
+                                type: string
+                                description: Code identifying the exception status.
+                              statusDescription:
+                                type: string
+                                description: Description of the exception status.
+                              exceptionCreatedDate:
+                                $ref: '#/components/schemas/SC360DateTimeV2'
+                              exceptionCreatedDateGmtOffset:
+                                type: number
+                                format: decimal
+                                description: GMT/UTC offset for the exception location and time.
+                          additionalProperties: false
+                    additionalProperties: false
+                  orderCancelledflag:
+                    type: string
+                    description: Indicates whether the order was cancelled; the workbook specifies Y or N.
+                  orderCancelledReason:
+                    type: string
+                    description: Reason why the order was cancelled.
+                  orderCancelledDateTime:
+                    $ref: '#/components/schemas/SC360DateTimeV2'
+                additionalProperties: false
+            originalDocId:
+              type: string
+              description: Unique Identifier for JSON message at the publisher side. Optional field for message publishers to populate
+            sourceSystem:
+              type: string
+              description: Identifies the source system.
+            partnerId:
+              type: string
+            relatedPartnerId:
+              type: string
+            apiVersion:
+              type: string
+          additionalProperties: false
+    Sc360IngestResponseV2:
+      type: array
+      description: List of shipments received in request with the status if they were processed successfully or not
+      items:
+        allOf:
+            - $ref: '#/components/schemas/SC360IngestBaseV2'
+            - type: object
+              description: Supply chain 360 response
+              required: 
+                - integrationDocId
+                - orderNumber
+                - shipmentNumber
+                - shipmentUniquekey
+                - messageIds
+              properties:
+                integrationDocId:
+                  type: string
+                  description: Unique identifier for the complete file.
+                orderNumber:
+                  type: string
+                  description: Unique identifier for the order/load. An order could have multiple shipments.
+                shipmentNumber:
+                  type: string
+                  description: Unique identifier of a shipment
+                shipmentUniquekey:
+                  type: string
+                  description: shipmentUniqueKey is used to uniquely identify a shipment
+                messageIds:
+                  type: object
+                  description: Service bus message identifiers grouped by shipment and message index.
+                  additionalProperties:
+                    type: object
+                    additionalProperties:
+                      type: string
+              additionalProperties: false
+
+    #/document
+    SC360DocumentIngestRequestV2:
+      type: object
+      description: |
+        Multipart object using the DocumentRequest<DocumentMetaData> structure.
+        Metadata is bound from individual dotted form field names, not a JSON object part.
+        Field names (DocumentMetaData JSON names), types, and required fields match DocumentStoreIngest UploadImage
+        (DocumentRequest<DocumentMetaData>), so the same request is accepted by that method.
+      required:
+        - AttachmentMetaData.docID
+        - AttachmentMetaData.docType
+        - AttachmentMetaData.fileName
+        - AttachmentMetaData.uniqueFileName
+        - AttachmentMetaData.displayType
+        - AttachmentMetaData.shipmentID
+        - AttachmentMetaData.sourceSystem
+        - AttachmentMetaData.appName
+        - Attachment
+        - messageId
+      properties:
+        AttachmentMetaData.docID:
+          type: string
+          maxLength: 50
+          description: UUID/GUID identifying the document.
+          example: E5DED830-A6F3-454A-93A6-15A63ABF454A
+        AttachmentMetaData.docType:
+          type: string
+          enum:
+            - BOL
+            - POD
+            - Temperature
+          description: Type of document being uploaded. Case-sensitive.
+        AttachmentMetaData.fileName:
+          type: string
+          maxLength: 255
+          description: Original file name including extension. Must exactly match the file name in the Attachment binary.
+          example: POD_841113.pdf
+        AttachmentMetaData.uniqueFileName:
+          type: string
+          maxLength: 255
+          description: Including extension this is a separate, caller-supplied value used to address the file in storage (ADLS)
+          example: POD_841113_E5DED830.pdf
+        AttachmentMetaData.displayType:
+          type: string
+          enum:
+            - BOL
+            - POD
+            - Temperature
+          description: Display classification/type of the document. Case-sensitive.
+        AttachmentMetaData.shipmentID:
+          type: string
+          maxLength: 50
+          description: Shipment identifier associated with the document.
+          example: '841113'
+        AttachmentMetaData.sourceSystem:
+          type: integer
+          format: int32
+          description: Numeric identifier of the source system from which the document originates (for example, 1027 = BOMI).
+          example: 1027
+        AttachmentMetaData.appName:
+          type: string
+          maxLength: 50
+          description: Application sending the document.
+          example: Symphony
+        AttachmentMetaData.loadID:
+          type: string
+          maxLength: 50
+          description: Load identifier associated with the document.
+          example: LD123437
+        AttachmentMetaData.comments:
+          type: string
+          description: Document comments.
+          example: Proof of delivery captured at final stop.
+        AttachmentMetaData.shipmentUniqueKey:
+          type: string
+          maxLength: 100
+          description: Unique alphanumeric value that identifies the shipment amongst all orders. A GUID is recommended.
+          example: TESTSANJU001
+        AttachmentMetaData.customerAccountNumber:
+          type: string
+          description: Customer account number associated with the shipment.
+          example: CHR9154
+        Attachment:
+          type: string
+          format: binary
+          description: |
+            Raw document file uploaded as a file part. Do not base64-encode. The file must be
+            non-empty, no larger than 10 MB (10485760 bytes), and have an allowed extension
+            (.pdf, .jpeg, .png, .tif). Allowed types and size are configuration-driven per environment.
+            For .png/.jpeg files, the content must be a valid image of that type.
+      additionalProperties: false    
+    SC360DocumentIngestResponseV2:
+      type: object
+      description: Document ingest acknowledgement response.
+      required:
+        - docId
+        - uniqueFileName
+        - messageId
+      properties:
+        integrationDocId:
+          type: string
+          description: Unique identifier for the whole file, generated by the document ingest endpoint and returned for status lookup.
+        docId:
+          type: string
+          description: UUID/GUID identifying the document.
+        docType:
+          type: string
+          description: Type of document that was uploaded.
+        uniqueFileName:
+          type: string
+          description: Unique file name used to identify the attachment.
+        messageId:
+          type: string
+          description: Service bus message identifier for the published document.
+      additionalProperties: false
+
+    #/status
+    SC360StatusRequestV2:
+      type: object
+      description: Status request identifying the document to check.
+      required:
+        - integrationDocId
+      properties:
+        integrationDocId:
+          type: string
+          format: uuid
+          description: Unique identifier for the whole file, returned by the document ingest endpoint.
+      additionalProperties: false
+    SC360StatusResponseV2:
+      type: object
+      description: Ingestion status for a previously submitted document.
+      required:
+        - integrationDocId
+        - overallStatus
+        - components
+      properties:
+        integrationDocId:
+          type: string
+          format: uuid
+          description: Unique identifier for the whole file, echoed from the status request.
+        overallStatus:
+          type: string
+          description: Aggregate processing status across all components, such as Completed, Failed, PartiallyCompleted, or InProgress.
+          example: PartiallyCompleted
+        components:
+          type: object
+          description: Per-component processing status for the document.
+          required:
+            - postgres
+            - adlsStatus
+            - orderDetails
+          properties:
+            postgres:
+              type: object
+              description: Status of the postgres persistence step.
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  description: Status of the postgres persistence step, such as Completed or Failed.
+                  example: Failed
+                retryCount:
+                  type: integer
+                  format: int32
+                  description: Number of retry attempts made. Present when status is Failed.
+                errorCode:
+                  type: string
+                  description: Stable error code for the failure. Present when status is Failed.
+                  example: DATABASE_UNAVAILABLE
+              additionalProperties: false
+            adlsStatus:
+              type: string
+              description: Status of the ADLS storage step, such as Completed or Failed.
+              example: Completed
+            orderDetails:
+              type: array
+              description: Per-order processing status for the document.
+              items:
+                type: object
+                properties:
+                  orderNumber:
+                    type: string
+                    description: Unique identifier for the order or load.
+                  Status:
+                    type: string
+                    description: Processing status for the order, such as Successful or Failed.
+                additionalProperties: false
+          additionalProperties: false
+      additionalProperties: false
+
+    #COMMON
+    SC360CountryCodeV2:
+      type: string
+      description: The <a href="https://www.iso.org/iso-3166-country-codes.html" target="_blank">ISO 3166</a> country or territory code.
+      minLength: 2
+      maxLength: 2
+      pattern: ^[A-Z]{2}
+      example: US
+    SC360DateTimeV2:
+      type: string
+      description: The <a href="https://www.rfc-editor.org/rfc/rfc3339#section-5.6" target="_blank">RFC 3339</a> date & time.
+      format: date-time
+      minLength: 19
+      maxLength: 32
+      pattern: ^(20)\d{2}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])(T|t| )([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(\.\d{1,6})?((Z|z)|((\+|-)(0[0-9]|1[0-4]):(00|15|30|45)))$
+      examples:
+        - 2023-07-09T11:07:38.446Z
+    SC360IngestBaseV2:
+      type: object
+      reqquired:
+        - docId
+        - docType
+      properties:
+        docId:
+          type: string
+          description: Unique identifier for the JSON message, generated by the source system.
+          example: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
+        docType:
+          type: string
+          description: Identifies the type of event payload.
+      additionalProperties: false
+    SC360ItemSensorLimitV2:
+      type: object
+      properties:
+        description:
+          type: string
+          description: Description of the sensor measurement range.
+        min:
+          type: string
+          description: Minimum value for the sensor measurement range.
+        max:
+          type: string
+          description: Maximum value for the sensor measurement range.
+        uom:
+          type: string
+          description: Unit of measurement for the sensor range.
+        type:
+          type: string
+          description: Type of measurement represented by the sensor range.    
+    SC360LatitudeV2:
+      type: number
+      format: double
+      description: The angular distance of a place north (+) or south (-) of the earth's equator as per <a href="https://www.iso.org/obp/ui#iso:std:iso:6709:ed-3:v1:en" target="_blank">ISO 6709</a> standards.
+      minLength: 1
+      maxLength: 10
+      minimum: -90.000000
+      maximum: +90.000000
+      pattern: ^[-+]?([1-8]?\d(\.\d{1,6})?|90(\.0{1,6})?)$
+      example: 33.943497
+    SC360LongitudeV2:
+      type: number
+      description: the angular distance of a place east (+) or west (-) of the Greenwich (prime) meridian as per <a href="https://www.iso.org/obp/ui#iso:std:iso:6709:ed-3:v1:en" target="_blank">ISO 6709</a> standards.
+      format: double
+      minLength: 1
+      maxLength: 12
+      minimum: -180.0000000
+      maximum: 180.0000000
+      pattern: ^[-+]?(([1-9]?[0-9]|1[0-7][0-9])(\.\d{1,7})?|180(\.0{1,7})?)$
+      example: -84.3595029
+    SC360StateProvinceV2:
+      type: string
+      description: |
+        The <a href="https://en.wikipedia.org/wiki/ISO_3166-2:US" target="_blank">ISO 3166-2:US</a> state code
+        or <a href="https://en.wikipedia.org/wiki/ISO_3166-2:CA" target="_blank">ISO 2166-2:CA</a> province code.
+      minLength: 2
+      maxLength: 2
+      pattern: ^[A-Z]{2}
+      examples: 
+        - NJ
+        - AB
+    SC360ErrorResponseV1:
+      type: object
+      description: Response object for errors
+      properties:
+        errors:
+          type: array
+          description: Unbounded array containing one or more error objects
+          minItems: 1
+          uniqueItems: true
+          items: 
+            type: object
+            description: Error entity
+            properties: 
+              code:
+                type: string
+                description: error code
+                minLength: 1
+                example: "250002"
+              message:
+                type: string
+                description: error message
+                minLength: 1
+                example: Invalid Authentication Information.
+            additionalProperties: false
+            required: 
+              - code
+              - message
+      additionalProperties: false
+      required: 
+        - errors
