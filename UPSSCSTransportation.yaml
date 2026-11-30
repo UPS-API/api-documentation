@@ -11,6 +11,12 @@ info:
     **Key Business Values**
       - Provides Vendor a generic way to publish data to Symphony 
       - Create a common interface for all healthcare subsidiaries to add data in SC360
+      
+    <p>Explore API documentation and sample applications through GitHub.</p>
+  
+    <a href="https://github.com/UPS-API" target="_blank" rel="noopener noreferrer">
+    <img src="https://www.ups.com/assets/resources/webcontent/images/gitHubButton.svg" alt="Open in GitHub" style="width: 128px; height: 32px;">
+    </a> 
 servers:
   - url: https://onlinetools.ups.com/api/transaction-visibility-dashboard/{version}
     description: This is the Symphony server URL for partner publisher API.
