@@ -4679,6 +4679,13 @@ components:
             | PRE   | Prepaid             | Shipper pays all shipping charges                                         |
             | SDT   | Free Domicile       | Child Shipper pays for shipping, duities and taxes                        |
           enum: ["CAF","COL","DDP","FOB","PRE","SDT"]
+        MovementType:
+          type: string
+          description: Identifies whether the World Ease master consolidation is a Single Country movement or a Multi-Country movement. This value is used to determine and validate the allowable destination countries for child shipments within the master consolidation. Applicable only for EU Inbound shipments.
+            Identifies whether the World Ease master consolidation is a Single Country movement or a Multi-Country movement. This value is used to determine and validate the allowable destination countries for child shipments within the master consolidation. Applicable only for EU Inbound shipments.
+            <br/>Valid values <br/>01 - Single Country movement <br/>02 - Multi-Country movement
+          minLength: 2
+          maxLength: 2
         VendorCollectIDNumberExemptIndicator:
           type: string
           description: This field indicates if VendorCollectIDTypeCode and VendorCollectIDNumber should be exempt from validation. "0" indicates VendorCollectIDTypeCode and VendorCollectIDNumber fields are required. 
@@ -4822,6 +4829,13 @@ components:
           description: Goods Not In Free Circulation indicator.  This is an empty
             tag, any value inside is ignored. This indicator is invalid for a package
             type of UPS Letter and DocumentsOnly.
+          maximum: 1
+          type: string
+        EuDeMinimisIndicator:
+          description: Presence/Absence Indicator. Any value inside is ignored. Presence
+            indicates the shipment value is less than or equal to 150 EUR.
+            Absence indicates the shipment value is greater than 150 EUR.
+            Applicable only for EU Inbound shipments.
           maximum: 1
           type: string
         PromotionalDiscountInformation:
@@ -7505,6 +7519,18 @@ components:
           maxLength: 40
         DDSReferenceNumber:
           "$ref": "#/components/schemas/CN22Content_CN22DDSReferenceNumber"
+        DDSExemptionCode:
+          description: CN22Content level EU Deforestation Regulation DDS exemption value. Not allowed when DDSReferenceNumber is provided. Valid Values are Y129, Y187, Y132, Y190, Y133, Y191, Y142, Y718, Y717, Y720, Y188, Y725, Y196 and Y141.
+          maximum: 1
+          type: string
+          minLength: 4
+          maxLength: 4
+        DDSExemptionCodeOther:
+          description: Free-text EU Deforestation Regulation (EUDR) exemption details. This field is required only when neither a DDSReferenceNumber nor a valid ExemptionCode is provided. Should be alphanumeric.
+          maximum: 1
+          type: string
+          minLength: 1
+          maxLength: 32
       xml:
         name: CN22Content
       description: "Container for CN22 content.  Required if the CN22 form container
@@ -7515,9 +7541,11 @@ components:
       maximum: 1
       properties:
         Number:
-          description: holds a list of DDS Reference Numbers
+          description: Holds a list of DDS Reference Numbers. Each number will be alphanumeric and 14 characters in length value in the format Year (YY) + Country Code (2 letters) + 10-alphanumeric character.
           maximum: 5
-          type: string
+          type: array
+          items:
+            type: string
     CN22Content_CN22ContentWeight:
       type: object
       required:
@@ -8390,6 +8418,18 @@ components:
           "$ref": "#/components/schemas/Product_EEIInformation"
         DDSReferenceNumber:
           "$ref": "#/components/schemas/Product_DDSReferenceNumber"
+        DDSExemptionCode:
+          description: Product/commodity level EU Deforestation Regulation DDS exemption value. Not allowed when DDSReferenceNumber is provided. Valid Values are Y129, Y187, Y132, Y190, Y133, Y191, Y142, Y718, Y717, Y720, Y188, Y725, Y196 and Y141.
+          maximum: 1
+          type: string
+          minLength: 4
+          maxLength: 4
+        DDSExemptionCodeOther:
+          description: Free-text EU Deforestation Regulation (EUDR) exemption details. This field is required only when neither a DDSReferenceNumber nor a valid ExemptionCode is provided. Should be alphanumeric.
+          maximum: 1
+          type: string
+          minLength: 1
+          maxLength: 32
       xml:
         name: Product
       description: "Contains the commodity/product information.  Applies to EEI, Invoice,
@@ -8677,9 +8717,11 @@ components:
       maximum: 1
       properties:
         Number:
-          description: holds a list of DDS Reference Numbers
+          description: Holds a list of DDS Reference Numbers. Each number will be alphanumeric and 14 characters in length value in the format Year (YY) + Country Code (2 letters) + 10-alphanumeric character.
           maximum: 5
-          type: string
+          type: array
+          items:
+            type: string
     Product_EEIInformation:
       type: object
       maximum: 1
