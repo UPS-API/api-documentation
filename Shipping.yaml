@@ -4679,6 +4679,13 @@ components:
             | PRE   | Prepaid             | Shipper pays all shipping charges                                         |
             | SDT   | Free Domicile       | Child Shipper pays for shipping, duities and taxes                        |
           enum: ["CAF","COL","DDP","FOB","PRE","SDT"]
+        MovementType:
+          type: string
+          description: Identifies whether the World Ease master consolidation is a Single Country movement or a Multi-Country movement. This value is used to determine and validate the allowable destination countries for child shipments within the master consolidation. Applicable only for EU Inbound shipments.
+            Identifies whether the World Ease master consolidation is a Single Country movement or a Multi-Country movement. This value is used to determine and validate the allowable destination countries for child shipments within the master consolidation. Applicable only for EU Inbound shipments.
+            <br/>Valid values <br/>01 - Single Country movement <br/>02 - Multi-Country movement
+          minLength: 2
+          maxLength: 2
         VendorCollectIDNumberExemptIndicator:
           type: string
           description: This field indicates if VendorCollectIDTypeCode and VendorCollectIDNumber should be exempt from validation. "0" indicates VendorCollectIDTypeCode and VendorCollectIDNumber fields are required. 
@@ -4822,6 +4829,13 @@ components:
           description: Goods Not In Free Circulation indicator.  This is an empty
             tag, any value inside is ignored. This indicator is invalid for a package
             type of UPS Letter and DocumentsOnly.
+          maximum: 1
+          type: string
+        EuDeMinimisIndicator:
+          description: Presence/Absence Indicator. Any value inside is ignored. Presence
+            indicates the shipment value is less than or equal to 150 EUR.
+            Absence indicates the shipment value is greater than 150 EUR.
+            Applicable only for EU Inbound shipments.
           maximum: 1
           type: string
         PromotionalDiscountInformation:
