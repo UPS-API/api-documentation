@@ -15,12 +15,21 @@ info:
     - Helps businesses optimize logistics workflows through configurable orchestration and provider integrations.
 
 servers:
-  - url: https://api.lynkup.com/api/eligibility/{version}
-    description: Integration hub Production OAuth.
+  - url: https://onlinetools.ups.com/api/digital/eligibility/{version}
+    description: Production
     variables:
       version:
-       default: v1
-       enum:
+        description: Denotes which version of the API to be called as new features are released.
+        default: v1
+        enum:
+         - v1
+  - url: https://wwwcie.ups.com/api/digital/eligibility/{version}
+    description: Customer Integration Environment
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released.
+        default: v1
+        enum:
          - v1
 
 tags:
@@ -998,7 +1007,7 @@ components:
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://api.lynkup.com/ent-services/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}
   
   schemas: 

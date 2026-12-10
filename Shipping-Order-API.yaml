@@ -7,8 +7,16 @@ info:
     It helps streamline the order fulfillment process and keeps everyone informed with real-time Webhooks, 
     ensuring a smooth and reliable delivery experience.
 servers:
-  - url: https://api.lynkup.com/shipping/{version}
-    description: URL for OAuth based authentication that can be used for any environment (production, staging, product test) via hosts file.
+  - url: https://onlinetools.ups.com/api/digital/shipping/{version}
+    description: Production
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released.
+        default: v1
+        enum:
+         - v1
+  - url: https://wwwcie.ups.com/api/digital/shipping/{version}
+    description: Customer Integration Environment
     variables:
       version:
         description: Denotes which version of the API to be called as new features are released.
@@ -1292,7 +1300,7 @@ components:
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://api.lynkup.com/ent-services/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}
   headers:
     bkndtransid:
