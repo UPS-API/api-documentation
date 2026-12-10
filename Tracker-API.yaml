@@ -10,13 +10,22 @@ info:
     - **Post-Purchase Experience**:  Timely alerts, notifications, and tracking pages, help inform customers about their order's journey.
     - **Returns Module**: Streamlines the process for customers to initiate returns and exchanges efficiently.
 servers:
-  - url: https://api.lynkup.com/tracker/{version}
-    description: Integration hub Production OAuth.
+  - url: https://onlinetools.ups.com/api/digital/tracker/{version}
+    description: Production
     variables:
       version:
+        description: Denotes which version of the API to be called as new features are released.
         default: v2
         enum:
-         - v2  
+         - v2
+  - url: https://wwwcie.ups.com/api/digital/tracker/{version}
+    description: Customer Integration Environment
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released.
+        default: v2
+        enum:
+         - v2
 tags: 
   - name: Tracker
     description: Endpoints for creating and managing trackers to enable post-purchase tracking and notifications.
@@ -784,7 +793,7 @@ components:
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://api.lynkup.com/ent-services/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}
   headers:
     BkndTransId:
