@@ -7,8 +7,10 @@ info:
     The Lynkup Workflow API lets you execute solutions built in low-code Workflow Builder.
 
 servers:
-  - url: https://api.lynkup.com/workflow/v1
-    description: Lynkup Workflow API
+  - url: https://onlinetools.ups.com/api/digital/workflow/v1
+    description: Production
+  - url: https://wwwcie.ups.com/api/digital/workflow/v1
+    description: Customer Integration Environment
 
 tags:
   - name: Workflow
@@ -309,5 +311,5 @@ components:
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://api.lynkup.com/ent-services/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}

@@ -36,14 +36,22 @@ tags:
   - name: "Boundary"
     description: "A boundary illustrates the service coverage for the Pickup Location by the business. This covers both In-Service and Out-of-Service coverage areas."
 servers:
-  - url: https://api.lynkup.com/location/{version}
-    description: Integration hub Production OAuth.
+  - url: https://onlinetools.ups.com/api/digital/location/{version}
+    description: Production
     variables:
       version:
+        description: Denotes which version of the API to be called as new features are released.
         default: v1
         enum:
          - v1
-
+  - url: https://wwwcie.ups.com/api/digital/location/{version}
+    description: Customer Integration Environment
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released.
+        default: v1
+        enum:
+         - v1
 security:
   - OAuth2ClientCredentials: []
 
@@ -3405,7 +3413,7 @@ components:
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://api.lynkup.com/ent-services/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}
   
   schemas: 

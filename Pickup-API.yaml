@@ -11,10 +11,19 @@ info:
 
     2. **Status Updates**: - Monitor pickup orders across their lifecycle with configurable status updates via webhooks and alerts.
 servers:
-  - url: https://api.lynkup.com/pickup/{version}
-    description: Integration hub Production OAuth.
+  - url: https://onlinetools.ups.com/api/digital/pickup/{version}
+    description: Production
     variables:
       version:
+        description: Denotes which version of the API to be called as new features are released.
+        default: v1
+        enum:
+         - v1
+  - url: https://wwwcie.ups.com/api/digital/pickup/{version}
+    description: Customer Integration Environment
+    variables:
+      version:
+        description: Denotes which version of the API to be called as new features are released.
         default: v1
         enum:
          - v1
@@ -2252,7 +2261,7 @@ components:
       flows:
         clientCredentials:
           x-tokenEndpointAuthMethod: client_secret_basic
-          tokenUrl: https://api.lynkup.com/ent-services/security/v1/oauth/token
+          tokenUrl: https://onlinetools.ups.com/security/v1/oauth/token
           scopes: {}
   
   schemas:
