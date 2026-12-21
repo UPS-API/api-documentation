@@ -71,20 +71,33 @@ paths:
             schema:
               $ref: '#/components/schemas/Sc360IngestRequestV2'
             example:
-              integrationDocId: integ-12345
+										   
               docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
-              docType: Order
+              docType: ORDER_CREATE
               docDateTime: '2023-07-09T11:07:38.446Z'
-              docFlow: Inbound              
+              docFlow: TRANSPORTATION
               docVer: 2.0.0.0
-              sourceSystem: bomi
+              sourceSystem: HCSourceSystem
               orderDetails:
                 - customerAccountNumber: DEMO
                   orderNumber: LD123437
+                  orderPlacedDate: '2023-07-09T11:07:38.446Z'
+                  shipmentServiceLevel: Ground
                   shipmentDetails:
                     - shipmentNumber: SN1658566
                       shipmentUniqueKey: DEMO_SN1658566_20230709
-                      shipmentPlacedDate: '2019-08-24T14:15:22Z'
+                      scheduledDeliveryDateTime: '2023-07-12T18:00:00Z'
+                      scheduledDeliveryDateTimeZone: America/New_York
+                      carrier:
+                        carrierCode: UPS
+                        carrierName: UPS
+                        carrierType: Parcel
+                      partyDetails:
+                        - addressLine1: 123 Example Street
+                          city: Parsippany
+                          countryCode: US
+                          postalCode: '07054'
+                          type: Destination
       responses:
         '202':
           description: Success
@@ -102,15 +115,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sc360IngestResponseV2'
               example:
-                - integrationDocId: integ-12345
+                - integrationDocId: 4c97b00c-bd7d-4625-96fe-0322b56842aa
+                  docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
+                  docType: ORDER_CREATE
                   orderNumber: LD123437
                   shipmentNumber: SN1658566
                   shipmentUniquekey: DEMO_SN1658566_20230709
-                  docId: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
-                  docType: Order
-                  messageIds:
-                    SN1658566:
-                      "0": 27628ba3-6996-4c01-a0f5-0d4c6ac2d337
+															 
+								
+							 
+							  
+															   
         '400':
           description: Bad Request
           headers:
@@ -132,8 +147,8 @@ paths:
                 $ref: '#/components/schemas/SC360ErrorResponseV1'
               example:
                 errors:
-                  - code: 
-                    description: The API request is invalid or improperly formed. Please check the syntax and try again
+                  - code: "400"
+                    message: The API request is invalid or improperly formed. Please check the syntax and try again
         '401':
           $ref: '#/components/responses/Unauthorized'
         '500':
@@ -172,7 +187,7 @@ paths:
               AttachmentMetaData.customerAccountNumber: CHR9154
               Attachment: TBD
       responses:
-        '202':
+        '200':
           description: Success
           headers:
             BkndTransId:
@@ -188,11 +203,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/SC360DocumentIngestResponseV2'
               example:
-                integrationDocId: f47ac10b-58cc-4372-a567-0e02b2c3d479
-                docId: E5DED830-A6F3-454A-93A6-15A63ABF454A
-                docType: POD
-                uniqueFileName: POD_BRS1-0002937200073610029550471_1002955047_LTB1_BRGEE.jpeg
-                messageId: 27628ba3-6996-4c01-a0f5-0d4c6ac2d337
+                errors: []
+                isCompleted: true
+                isFaulted: false
+                result:
+                  uniqueFileName: Test-file.jpeg
         '400':
           description: Bad Request
           headers:
@@ -269,19 +284,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/SC360StatusResponseV2'
               example:
-                integrationDocId: 3f2504e0-4f89-11d3-9a0c-0305e82c3301
-                overallStatus: PartiallyCompleted
-                components:
-                  postgres:
-                    status: Failed
-                    retryCount: 3
-                    errorCode: DATABASE_UNAVAILABLE
-                  adlsStatus: Completed
-                  orderDetails:
-                    - orderNumber: '1'
-                      Status: Failed
-                    - orderNumber: '2'
-                      Status: Successful
+                integrationDocId: status-doc-123
+                docType: ORDER_CREATE
+						   
+						   
+                overallStatus: Partial Failed
+                processingDetails:
+                  totalOrders: 2
+                  successCount: 1
+                  failedCount: 1
+                  orders:
+                    - orderNumber: ORDER-1
+                      status: Failed
+                      error: Shipment validation failed.
+                      totalShipments: 1
+                      failedShipments:
+                        - shipmentNumber: SHIPMENT-1
+                          error: Missing carrier information.
+                    - orderNumber: ORDER-2
+                      status: Successful
+                      error: null
+                      totalShipments: null
+                      failedShipments: []
         '400':
           description: Bad Request
           headers:
@@ -307,6 +331,16 @@ paths:
                     message: The API request is invalid or improperly formed. Please check the syntax and try again
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: No status record was found for the supplied integrationDocId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SC360StatusNotFoundResponseV2'
+              example:
+                integrationDocId: missing-doc
+                description: No status found for the given integrationDocId.
+                status: 404
         '500':
           $ref: '#/components/responses/ServerError'
 components:
@@ -424,13 +458,36 @@ components:
   schemas:
     #/shipment-data
     Sc360IngestRequestV2:
+      description: |
+        Shipment-data request. The API validates required fields based on docType:
+        ORDER_CREATE requires docVer; orderPlacedDate and shipmentServiceLevel per order; and at least one
+        shipment per order. Each shipment requires scheduledDeliveryDateTime, scheduledDeliveryDateTimeZone,
+        carrier (carrierCode, carrierName, carrierType), and at least one partyDetail with addressLine1, city,
+        countryCode, postalCode, and type. If service is supplied, serviceCode is required; if shipUnits are
+        supplied, each requires shipmentQuantity. Any supplied activityInformation entry requires
+        activityLocation with city, country, and stateProvince.
+        ORDER_UPDATE requires docVer, shipmentServiceLevel, and at least one shipment per order.
+        ORDER_CANCEL requires docVer and orderCancelledDateTime per order.
+        ORDER_STATUS requires transactionType, orderStatusName per order, and for each shipment a
+        shipmentUniqueKey and at least one activityInformation entry. Each such activity requires
+        localDateTime and either activityCode or activityCodedDescription. A supplied activityLocation
+        requires city, country, and stateProvince.
+        ORDER_EXCEPTION requires docVer and at least one exceptionInformation entry per shipment; each entry
+        requires exceptionType, exceptionReasonType, reasonCode, reasonDescription, exceptionCreatedDate, and
+        exceptionCreatedDateGmtOffset.
+        SENSOR_DATA requires docVer. Provided sensor readings require their corresponding measurement values.
+        Supported docType values are ORDER_CREATE, ORDER_UPDATE, ORDER_CANCEL, ORDER_STATUS,
+        ORDER_EXCEPTION, and SENSOR_DATA.
+        All requests also require docId, docType, docDateTime, docFlow, orderDetails, sourceSystem, and
+        customerAccountNumber per order; every shipment requires shipmentNumber.
       allOf:
         - $ref: '#/components/schemas/SC360IngestBaseV2'
         - type: object
           description: Supply chain 360 interface
-          required: 
-            - docFlow
+          required:
+					 
             - docDateTime
+            - docFlow
             - orderDetails
             - sourceSystem
           properties:
@@ -451,9 +508,9 @@ components:
               items:
                 type: object
                 description: Use this section to provide/map info about the order (ex load, shipment etc)
-                required: 
+                required:
                   - customerAccountNumber
-                  - shipmentDetails
+								   
                 properties:
                   customerAccountNumber:
                     type: string
@@ -612,8 +669,8 @@ components:
                           items:
                             type: object
                             description: Use this to provide info about activities and milestones updates for the shipment.
-                            required: 
-                              - localDateTime
+									  
+											 
                             properties:
                               activityCode:
                                 type: string
@@ -1150,7 +1207,7 @@ components:
                           description: Location code of the shipment destination.
                         note:
                           type: string
-                          description: Shipment instructions.
+                          description: Shipment instructions for ORDER_CREATE.
                         exceptionInformation:
                           type: array
                           description: Additional details about shipment exceptions.
@@ -1196,7 +1253,7 @@ components:
                                 description: GMT/UTC offset for the exception location and time.
                           additionalProperties: false
                     additionalProperties: false
-                  orderCancelledflag:
+                  orderCancelledFlag:
                     type: string
                     description: Indicates whether the order was cancelled; the workbook specifies Y or N.
                   orderCancelledReason:
@@ -1205,54 +1262,222 @@ components:
                   orderCancelledDateTime:
                     $ref: '#/components/schemas/SC360DateTimeV2'
                 additionalProperties: false
-            originalDocId:
-              type: string
-              description: Unique Identifier for JSON message at the publisher side. Optional field for message publishers to populate
+						  
+						  
+																																	  
             sourceSystem:
               type: string
               description: Identifies the source system.
-            partnerId:
-              type: string
-            relatedPartnerId:
-              type: string
-            apiVersion:
-              type: string
-          additionalProperties: false
+        - if:
+            properties:
+              docType:
+                enum: [ORDER_CREATE, ORDER_UPDATE, ORDER_CANCEL, ORDER_STATUS, ORDER_EXCEPTION, SENSOR_DATA]
+            required: [docType]
+          then:
+            properties:
+              orderDetails:
+                minItems: 1
+                items:
+                  required: [shipmentDetails]
+                  properties:
+                    shipmentDetails:
+                      minItems: 1
+        - if:
+            properties:
+              docType:
+                enum: [ORDER_CREATE, ORDER_UPDATE, ORDER_CANCEL, ORDER_EXCEPTION, SENSOR_DATA]
+            required: [docType]
+          then:
+            required: [docVer]
+        - if:
+            properties:
+              docType:
+                const: ORDER_STATUS
+            required: [docType]
+          then:
+            required: [transactionType]
+        - if:
+            properties:
+              docType:
+                const: ORDER_CREATE
+            required: [docType]
+          then:
+            properties:
+              orderDetails:
+                items:
+                  required: [orderPlacedDate, shipmentServiceLevel]
+                  properties:
+                    shipmentDetails:
+                      items:
+                        required:
+                          - scheduledDeliveryDateTime
+                          - scheduledDeliveryDateTimeZone
+                          - carrier
+                          - partyDetails
+                        properties:
+                          carrier:
+                            required: [carrierCode, carrierName, carrierType]
+                          partyDetails:
+                            minItems: 1
+                            items:
+                              required: [addressLine1, city, countryCode, postalCode, type]
+                        allOf:
+                          - if:
+                              required: [service]
+                            then:
+                              properties:
+                                service:
+                                  required: [serviceCode]
+                          - if:
+                              required: [shipUnits]
+                            then:
+                              properties:
+                                shipUnits:
+                                  items:
+                                    required: [shipmentQuantity]
+                          - if:
+                              required: [activityInformation]
+                            then:
+                              properties:
+                                activityInformation:
+                                  items:
+                                    required: [activityLocation]
+                                    properties:
+                                      activityLocation:
+                                        required: [city, country, stateProvince]
+        - if:
+            properties:
+              docType:
+                const: ORDER_UPDATE
+            required: [docType]
+          then:
+            properties:
+              orderDetails:
+                items:
+                  required: [shipmentServiceLevel]
+        - if:
+            properties:
+              docType:
+                const: ORDER_CANCEL
+            required: [docType]
+          then:
+            properties:
+              orderDetails:
+                items:
+                  required: [orderCancelledDateTime]
+        - if:
+            properties:
+              docType:
+                const: ORDER_STATUS
+            required: [docType]
+          then:
+            properties:
+              orderDetails:
+                items:
+                  required: [orderStatusName]
+                  properties:
+                    shipmentDetails:
+                      items:
+                        required: [shipmentUniqueKey, activityInformation]
+                        properties:
+                          activityInformation:
+                            minItems: 1
+                            items:
+                              required: [localDateTime]
+                              anyOf:
+                                - required: [activityCode]
+                                - required: [activityCodedDescription]
+                              properties:
+                                activityLocation:
+                                  required: [city, country, stateProvince]
+        - if:
+            properties:
+              docType:
+                const: ORDER_EXCEPTION
+            required: [docType]
+          then:
+            properties:
+              orderDetails:
+                items:
+                  properties:
+                    shipmentDetails:
+                      items:
+                        required: [exceptionInformation]
+                        properties:
+                          exceptionInformation:
+                            minItems: 1
+                            items:
+                              required:
+                                - exceptionType
+                                - exceptionReasonType
+                                - reasonCode
+                                - reasonDescription
+                                - exceptionCreatedDate
+                                - exceptionCreatedDateGmtOffset
+      unevaluatedProperties: false
     Sc360IngestResponseV2:
       type: array
-      description: List of shipments received in request with the status if they were processed successfully or not
+      description: Shipment processing results returned by the ingestion endpoint.
       items:
-        allOf:
-            - $ref: '#/components/schemas/SC360IngestBaseV2'
-            - type: object
-              description: Supply chain 360 response
-              required: 
-                - integrationDocId
-                - orderNumber
-                - shipmentNumber
-                - shipmentUniquekey
-                - messageIds
-              properties:
-                integrationDocId:
-                  type: string
-                  description: Unique identifier for the complete file.
-                orderNumber:
-                  type: string
-                  description: Unique identifier for the order/load. An order could have multiple shipments.
-                shipmentNumber:
-                  type: string
-                  description: Unique identifier of a shipment
-                shipmentUniquekey:
-                  type: string
-                  description: shipmentUniqueKey is used to uniquely identify a shipment
-                messageIds:
-                  type: object
-                  description: Service bus message identifiers grouped by shipment and message index.
-                  additionalProperties:
-                    type: object
-                    additionalProperties:
-                      type: string
-              additionalProperties: false
+			  
+															
+        type: object
+        description: Result for a shipment included in the request.
+						
+								  
+							 
+								
+								   
+							
+        properties:
+          integrationDocId:
+            type: string
+            description: Unique identifier for the complete file.
+          docId:
+            type: string
+            description: Unique identifier for the JSON message, generated by the source system.
+          docType:
+            type: string
+            description: Identifies the type of event payload.
+          orderNumber:
+            type: string
+            description: Unique identifier for the order/load. An order could have multiple shipments.
+          shipmentNumber:
+            type: string
+            description: Unique identifier of a shipment.
+          shipmentUniquekey:
+            type: string
+            description: Unique key identifying the shipment.
+          additionalProperties: false
+    SC360ShipmentDataMultiStatusResponseV2:
+      type: object
+      description: Wrapper returned when one or more shipment results are incomplete.
+      required:
+        - errors
+        - isCompleted
+        - isFaulted
+        - result
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+              - code
+              - message
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+            additionalProperties: false
+        isCompleted:
+          type: boolean
+        isFaulted:
+          type: boolean
+        result:
+          $ref: '#/components/schemas/Sc360IngestResponseV2'
+      additionalProperties: false
 
     #/document
     SC360DocumentIngestRequestV2:
@@ -1311,7 +1536,7 @@ components:
         AttachmentMetaData.sourceSystem:
           type: integer
           format: int32
-          description: Numeric identifier of the source system from which the document originates (for example, 1027 = BOMI).
+          description: Numeric identifier of the source system from which the document originates (for example, 1051 = HCSourceSystem).
           example: 1027
         AttachmentMetaData.appName:
           type: string
@@ -1347,27 +1572,44 @@ components:
       additionalProperties: false    
     SC360DocumentIngestResponseV2:
       type: object
-      description: Document ingest acknowledgement response.
+      description: Document ingest operation result.
       required:
-        - docId
-        - uniqueFileName
-        - messageId
+        - errors
+        - isCompleted
+        - isFaulted
+        - result
       properties:
-        integrationDocId:
-          type: string
-          description: Unique identifier for the whole file, generated by the document ingest endpoint and returned for status lookup.
-        docId:
-          type: string
-          description: UUID/GUID identifying the document.
-        docType:
-          type: string
-          description: Type of document that was uploaded.
-        uniqueFileName:
-          type: string
-          description: Unique file name used to identify the attachment.
-        messageId:
-          type: string
-          description: Service bus message identifier for the published document.
+        errors:
+          type: array
+          description: Errors reported while processing the document.
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+            required:
+              - code
+              - message
+            additionalProperties: false
+        isCompleted:
+          type: boolean
+          description: Whether the document ingest operation has completed.
+        isFaulted:
+          type: boolean
+          description: Whether the document ingest operation failed.
+        result:
+          type: object
+          required:
+            - uniqueFileName
+          properties:
+            uniqueFileName:
+              type: string
+              description: Unique file name used to identify the attachment.
+          additionalProperties: false
+					  
+																				 
       additionalProperties: false
 
     #/status
@@ -1379,70 +1621,118 @@ components:
       properties:
         integrationDocId:
           type: string
-          format: uuid
-          description: Unique identifier for the whole file, returned by the document ingest endpoint.
+          minLength: 1
+          description: Identifier of the previously submitted document. UUID format is not required.
       additionalProperties: false
     SC360StatusResponseV2:
       type: object
       description: Ingestion status for a previously submitted document.
       required:
         - integrationDocId
+        - docType
         - overallStatus
-        - components
+        - processingDetails
       properties:
         integrationDocId:
           type: string
-          format: uuid
-          description: Unique identifier for the whole file, echoed from the status request.
+          description: Identifier of the document whose status was requested.
+        docType:
+          type: [string, 'null']
+          description: Document type recorded for the submitted document, when available.
         overallStatus:
           type: string
-          description: Aggregate processing status across all components, such as Completed, Failed, PartiallyCompleted, or InProgress.
-          example: PartiallyCompleted
-        components:
+          description: Aggregate status; values include Success, Failed, PartiallyCompleted, and Partial Failed.
+          example: Partial Failed
+        processingDetails:
           type: object
-          description: Per-component processing status for the document.
+          description: Counts and per-order processing outcomes recorded for the document.
           required:
-            - postgres
-            - adlsStatus
-            - orderDetails
+            - totalOrders
+            - successCount
+            - failedCount
+            - orders
           properties:
-            postgres:
-              type: object
-              description: Status of the postgres persistence step.
-              required:
-                - status
-              properties:
-                status:
-                  type: string
-                  description: Status of the postgres persistence step, such as Completed or Failed.
-                  example: Failed
-                retryCount:
-                  type: integer
-                  format: int32
-                  description: Number of retry attempts made. Present when status is Failed.
-                errorCode:
-                  type: string
-                  description: Stable error code for the failure. Present when status is Failed.
-                  example: DATABASE_UNAVAILABLE
-              additionalProperties: false
-            adlsStatus:
-              type: string
-              description: Status of the ADLS storage step, such as Completed or Failed.
-              example: Completed
-            orderDetails:
+            totalOrders:
+              type: [integer, 'null']
+              format: int32
+              description: Total order count when available.
+            successCount:
+						 
+					   
+							  
+																																	 
+								 
+						   
+              type: [integer, 'null']
+              format: int32
+              description: Number of successfully processed orders when available.
+            failedCount:
+              type: [integer, 'null']
+              format: int32
+              description: Number of failed orders when available.
+            orders:
+					   
+						  
+																						
+								
+						 
               type: array
-              description: Per-order processing status for the document.
+              description: Processing outcome for each order.
               items:
                 type: object
+                required:
+                  - orderNumber
+                  - status
+                  - error
+                  - totalShipments
+                  - failedShipments
                 properties:
                   orderNumber:
                     type: string
                     description: Unique identifier for the order or load.
-                  Status:
+                  status:
                     type: string
-                    description: Processing status for the order, such as Successful or Failed.
+                    description: Order processing outcome, such as Successful or Failed.
+                  error:
+                    type: [string, 'null']
+                    description: Order-level processing error, when present.
+                  totalShipments:
+                    type: [integer, 'null']
+                    format: int32
+                    description: Number of shipments in the order, when known.
+                  failedShipments:
+                    type: array
+                    description: Shipments that failed processing.
+                    items:
+                      type: object
+                      required:
+                        - shipmentNumber
+                        - error
+                      properties:
+                        shipmentNumber:
+                          type: string
+                        error:
+                          type: [string, 'null']
+                      additionalProperties: false
                 additionalProperties: false
           additionalProperties: false
+      additionalProperties: false
+    SC360StatusNotFoundResponseV2:
+      type: object
+      description: Response when no status record exists for the requested identifier.
+      required:
+        - integrationDocId
+        - description
+        - status
+      properties:
+        integrationDocId:
+          type: string
+        description:
+          type: string
+        status:
+          type: integer
+          format: int32
+          example: 404
       additionalProperties: false
 
     #COMMON
@@ -1464,7 +1754,7 @@ components:
         - 2023-07-09T11:07:38.446Z
     SC360IngestBaseV2:
       type: object
-      reqquired:
+      required:
         - docId
         - docType
       properties:
@@ -1474,8 +1764,15 @@ components:
           example: ccf2f1d1-82f5-4cf5-8a73-6c9417341cdb
         docType:
           type: string
-          description: Identifies the type of event payload.
-      additionalProperties: false
+          enum:
+            - ORDER_CREATE
+            - ORDER_UPDATE
+            - ORDER_CANCEL
+            - ORDER_STATUS
+            - ORDER_EXCEPTION
+            - SENSOR_DATA
+          description: Identifies the type of event payload and selects the request validation rules.
+								 
     SC360ItemSensorLimitV2:
       type: object
       properties:
