@@ -19,7 +19,7 @@ info:
     </a> 
 servers:
   - url: https://onlinetools.ups.com/api/transaction-visibility-dashboard/{version}
-    description: Not Available. Coming Soon
+    description: Production
     variables:
       version:
         description: Denotes which version of the API to be called as new features are released
